@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import api from "./api.js";
 
 /**
  * LEDGER LOGIN MODAL
@@ -26,17 +27,6 @@ function useLedgerFonts() {
   }, []);
 }
 
-function genId(name, year, serial) {
-  const parts = name.trim().split(" ");
-  const first = parts[0] || "";
-  const last = parts[1] || first;
-  const nn = (first.slice(0, 2) + last.slice(0, 2)).toUpperCase();
-  return `OI\u00B7${nn}\u00B7${year}\u00B7${String(serial).padStart(4, "0")}`;
-}
-
-const HR_SAMPLE_ID = genId("Priya Nair", 2021, 1);
-const EMP_SAMPLE_ID = genId("Priya Nair", 2024, 7);
-
 export default function LoginModal({ open, onClose, onLoginSuccess }) {
   useLedgerFonts();
 
@@ -44,6 +34,8 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
   const [view, setView] = useState("gateway");
   const [mode, setMode] = useState("signin"); // 'signin' | 'signup' (hr only)
   const [toast, setToast] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [siId, setSiId] = useState("");
   const [siPass, setSiPass] = useState("");
@@ -63,6 +55,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
       setMode("signin");
       setToast("");
       setSuError("");
+      setError("");
     }
   }, [open]);
 
@@ -83,40 +76,61 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
 
   if (!open) return null;
 
-  const handleSignIn = (e) => {
+  const handleSignIn = async (e) => {
     e.preventDefault();
-    setToast("Signed in. Welcome back.");
-    setTimeout(() => {
-      onClose?.();
-      onLoginSuccess?.();
-    }, 900);
+    setError("");
+    setLoading(true);
+    try {
+      await api.login(siId, siPass);
+      setToast("Signed in. Welcome back.");
+      setTimeout(() => {
+        onClose?.();
+        onLoginSuccess?.();
+      }, 900);
+    } catch (err) {
+      setError(err.message || "Sign in failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSignUp = (e) => {
+  const handleSignUp = async (e) => {
     e.preventDefault();
     if (suPass !== suConfirmPass) {
       setSuError("Passwords don't match.");
       return;
     }
     setSuError("");
-    const role = view === "hr" ? "HR" : "EMP";
-    const name = suName.trim() || (role === "HR" ? "New Admin" : "New Employee");
-    const newId = genId(name, new Date().getFullYear(), 1);
-    setToast(
-      role === "HR"
-        ? `Organization created. Login ID: ${newId}`
-        : `Account created. Login ID: ${newId}`
-    );
-    setSiId(newId);
-    setSuConfirmPass("");
-    setMode("signin");
+    setLoading(true);
+    try {
+      const nameParts = suName.trim().split(" ");
+      const firstName = nameParts[0] || "Admin";
+      const lastName = nameParts.slice(1).join(" ") || firstName;
+
+      const data = await api.signup({
+        companyName: suCompany,
+        firstName,
+        lastName,
+        email: suEmail,
+        phone: suPhone || "",
+        password: suPass,
+        confirmPassword: suConfirmPass,
+      });
+
+      setToast(`Organization created! Login ID: ${data.login_id}`);
+      setTimeout(() => {
+        onClose?.();
+        onLoginSuccess?.();
+      }, 1800);
+    } catch (err) {
+      setSuError(err.message || "Sign up failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const isHr = view === "hr";
   const isEmployee = view === "employee";
-  const inPortal = isHr || isEmployee;
-
-  const sampleId = isHr ? HR_SAMPLE_ID : EMP_SAMPLE_ID;
 
   return (
     <div
@@ -215,6 +229,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
           cursor: pointer;
         }
         .ldg-btn-primary:hover { background: #c93338; }
+        .ldg-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
         .ldg-toggle {
           display: flex;
           gap: 4px;
@@ -289,6 +304,12 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
         .ldg-portal-card:hover {
           border-color: var(--ldg-signal);
           transform: translateY(-2px);
+        }
+        .ldg-error {
+          font-size: 12.5px;
+          color: var(--ldg-signal);
+          margin-top: 8px;
+          margin-bottom: 4px;
         }
         @media (max-width: 760px) {
           .ldg-wrap { grid-template-columns: 1fr !important; }
@@ -440,7 +461,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                 Login ID is generated automatically
               </div>
               <div className="ldg-mono" style={{ fontSize: 17, letterSpacing: "0.03em", marginTop: 6, color: "var(--ldg-paper)" }}>
-                {sampleId}
+                e.g. OIPRNA20240001
               </div>
             </div>
           </div>
@@ -452,6 +473,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
               onClick={() => {
                 setMode("signin");
                 setView("gateway");
+                setError("");
               }}
             >
               ← Back
@@ -481,7 +503,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                 <button
                   type="button"
                   className={mode === "signin" ? "active" : ""}
-                  onClick={() => setMode("signin")}
+                  onClick={() => { setMode("signin"); setError(""); }}
                 >
                   Sign in
                 </button>
@@ -490,6 +512,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                   className={mode === "signup" ? "active" : ""}
                   onClick={() => {
                     setSuError("");
+                    setError("");
                     setMode("signup");
                   }}
                 >
@@ -501,9 +524,9 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
             {isEmployee || mode === "signin" ? (
               <form onSubmit={handleSignIn}>
                 <div className="ldg-field" style={{ marginBottom: 16 }}>
-                  <label>Login ID or email</label>
+                  <label>Login ID</label>
                   <input
-                    placeholder="e.g. OI·PRNA·2024·0007"
+                    placeholder="e.g. OIPRNA20240001"
                     value={siId}
                     onChange={(e) => setSiId(e.target.value)}
                     required
@@ -519,12 +542,10 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                     required
                   />
                 </div>
-                <button className="ldg-btn-primary" type="submit">
-                  {isHr ? "Sign in" : "Sign in to Employee Ledger"}
+                {error && <p className="ldg-error">{error}</p>}
+                <button className="ldg-btn-primary" type="submit" disabled={loading}>
+                  {loading ? "Signing in…" : isHr ? "Sign in" : "Sign in to Employee Ledger"}
                 </button>
-                <p className="ldg-note">
-                  Demo: any Login ID / password combination signs you in.
-                </p>
                 {isHr ? (
                   <div className="ldg-switch-line">
                     New company?{" "}
@@ -532,6 +553,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                       type="button"
                       onClick={() => {
                         setSuError("");
+                        setError("");
                         setMode("signup");
                       }}
                     >
@@ -612,8 +634,8 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                   </p>
                 )}
                 <div style={{ marginTop: suError ? 4 : 16 }} />
-                <button className="ldg-btn-primary" type="submit">
-                  {isHr ? "Create organization" : "Create account"}
+                <button className="ldg-btn-primary" type="submit" disabled={loading}>
+                  {loading ? "Creating…" : isHr ? "Create organization" : "Create account"}
                 </button>
                 <p className="ldg-note">
                   {isHr
@@ -622,7 +644,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                 </p>
                 <div className="ldg-switch-line">
                   Already set up?{" "}
-                  <button type="button" onClick={() => setMode("signin")}>
+                  <button type="button" onClick={() => { setMode("signin"); setError(""); }}>
                     Sign in instead
                   </button>
                 </div>

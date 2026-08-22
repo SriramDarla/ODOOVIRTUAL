@@ -3,6 +3,7 @@ import LoginModal from "./LoginModal";
 import EmployeeDashboard from "./EmployeeDashboard";
 import Attendance from "./Attendance";
 import TimeOff from "./TimeOff";
+import api from "./api.js";
 
 // Which app page each reel card (in REEL_ITEMS order) opens on tap.
 // "login" pops the LoginModal; the rest swap in a full-screen page.
@@ -47,15 +48,10 @@ const REEL_ITEMS = [
 ];
 
 const CLIENT_MARQUEE = [
-  "AXIOM",
-  "KESTREL",
-  "NORTHWALL",
-  "FERAL GOODS",
-  "OBSIDIAN AUTO",
-  "PALEWATER",
-  "GREY ORBIT",
-  "SIGNAL & CO",
-  "TIDEMARK",
+  "CHECK",
+  "OUT",
+  "OUR",
+  "GITHUB",
 ];
 
 function useInjectedTheme() {
@@ -208,7 +204,10 @@ export default function Odooui() {
   // Whether the visitor has signed in yet. Every card other than
   // "login" is gated behind this until a successful sign-in.
   const [isLoggedIn, setIsLoggedIn] =
-    useState(false);
+    useState(() => api.isLoggedIn());
+
+  // The authenticated user's session data (role, name, id, login_id)
+  const [session, setSession] = useState(() => api.getSession());
 
   // 'hidden' | 'visible' | 'fading' — drives the full-screen
   // "LOGIN SUCCESSFUL" message shown right after signing in.
@@ -219,6 +218,7 @@ export default function Odooui() {
 
   const handleLoginSuccess = useCallback(() => {
     setIsLoggedIn(true);
+    setSession(api.getSession());
     setLoginSuccessStage("visible");
 
     loginSuccessTimeouts.current.forEach(clearTimeout);
@@ -226,6 +226,13 @@ export default function Odooui() {
       setTimeout(() => setLoginSuccessStage("fading"), 1300),
       setTimeout(() => setLoginSuccessStage("hidden"), 1300 + 700),
     ];
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    api.logout();
+    setIsLoggedIn(false);
+    setSession(null);
+    setActivePage(null);
   }, []);
 
   useEffect(() => {
@@ -261,7 +268,7 @@ export default function Odooui() {
 
       setProgress(
         newIndex /
-          (REEL_ITEMS.length - 1)
+        (REEL_ITEMS.length - 1)
       );
 
       setIsAnimating(true);
@@ -333,7 +340,7 @@ export default function Odooui() {
         Math.min(
           1,
           (clientX - rect.left) /
-            rect.width
+          rect.width
         )
       );
 
@@ -346,7 +353,7 @@ export default function Odooui() {
 
       const newCard = Math.round(
         ratio *
-          (REEL_ITEMS.length - 1)
+        (REEL_ITEMS.length - 1)
       );
 
       if (
@@ -458,34 +465,34 @@ export default function Odooui() {
   /* ================= TRACKPAD ================= */
 
   const onCardWheel = (e) => {
-  if (isAnimating) return;
+    if (isAnimating) return;
 
-  // Only react to primarily horizontal scrolling
-  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    // Only react to primarily horizontal scrolling
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
 
-  // Add up small scroll movements
-  wheelAccumulator.current += e.deltaX;
+    // Add up small scroll movements
+    wheelAccumulator.current += e.deltaX;
 
-  // Reset accumulated scrolling after the user stops scrolling
-  clearTimeout(wheelTimeout.current);
+    // Reset accumulated scrolling after the user stops scrolling
+    clearTimeout(wheelTimeout.current);
 
-  wheelTimeout.current = setTimeout(() => {
-    wheelAccumulator.current = 0;
-  }, 150);
+    wheelTimeout.current = setTimeout(() => {
+      wheelAccumulator.current = 0;
+    }, 150);
 
-  // Change this number to control sensitivity
-  const SCROLL_THRESHOLD = 180;
+    // Change this number to control sensitivity
+    const SCROLL_THRESHOLD = 180;
 
-  if (wheelAccumulator.current > SCROLL_THRESHOLD) {
-    nextCard();
-    wheelAccumulator.current = 0;
-  }
+    if (wheelAccumulator.current > SCROLL_THRESHOLD) {
+      nextCard();
+      wheelAccumulator.current = 0;
+    }
 
-  if (wheelAccumulator.current < -SCROLL_THRESHOLD) {
-    previousCard();
-    wheelAccumulator.current = 0;
-  }
-};
+    if (wheelAccumulator.current < -SCROLL_THRESHOLD) {
+      previousCard();
+      wheelAccumulator.current = 0;
+    }
+  };
 
   /* ================= NAVIGATION ================= */
 
@@ -535,33 +542,16 @@ export default function Odooui() {
       activePage === "employees"
         ? EmployeeDashboard
         : activePage === "attendance"
-        ? Attendance
-        : TimeOff;
+          ? Attendance
+          : TimeOff;
 
     return (
-      <div style={{ position: "relative" }}>
-        <button
-          onClick={() => setActivePage(null)}
-          style={{
-            position: "fixed",
-            bottom: 20,
-            left: 20,
-            zIndex: 200,
-            background: "#1f2024",
-            border: "1px solid rgba(243,238,230,0.14)",
-            color: "#f3eee6",
-            borderRadius: 8,
-            padding: "8px 14px",
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: "pointer",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.4)",
-          }}
-        >
-          ← Back to site
-        </button>
-        <PageComponent />
-      </div>
+      <PageComponent
+        onBack={() => setActivePage(null)}
+        onNavigate={(page) => setActivePage(page)}
+        session={session}
+        onLogout={handleLogout}
+      />
     );
   }
 
@@ -641,8 +631,18 @@ export default function Odooui() {
             transform 0.25s ease;
         }
 
-        .odu-nav-link:hover::after {
-          transform: scaleX(1);
+        .odu-marquee-item {
+          color: var(--tape);
+          text-decoration: none;
+          display: flex;
+          align-items: center;
+          gap: 40px;
+          transition: color 0.2s ease;
+          cursor: pointer;
+        }
+
+        .odu-marquee-item:hover {
+          color: var(--paper);
         }
 
         @media (
@@ -1319,14 +1319,17 @@ export default function Odooui() {
               {[
                 ...CLIENT_MARQUEE,
                 ...CLIENT_MARQUEE,
+                ...CLIENT_MARQUEE,
+                ...CLIENT_MARQUEE,
+                ...CLIENT_MARQUEE,
+                ...CLIENT_MARQUEE,
               ].map((name, i) => (
-                <span
+                <a
                   key={i}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 40,
-                  }}
+                  href="https://github.com/SriramDarla/Dayflow."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="odu-marquee-item"
                 >
                   {name}
 
@@ -1338,7 +1341,7 @@ export default function Odooui() {
                   >
                     ●
                   </span>
-                </span>
+                </a>
               ))}
             </div>
           </div>
@@ -1384,16 +1387,8 @@ export default function Odooui() {
                 margin: 0,
               }}
             >
-              Odooui is a small studio
-              building sound design,
-              original music, and final
-              mix for brands and
-              directors. We work from a
-              first cut through delivery,
-              treating sound as a
-              structural part of the
-              story rather than a layer
-              added at the end.
+              Dayflow is a modern Human Resource management platform built to bring people, processes, and workplace operations into one place. From employee management and everyday workflows to communication and organization, we make HR simpler, more connected, and easier to manage—so teams can spend less time navigating systems and more time moving work forward.
+
             </p>
           </section>
 

@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
+import api from "./api.js";
 
 /**
  * ATTENDANCE
  * Admin/HR: day-wise attendance for every employee, with date navigation.
  * Employee: their own attendance history across days, plus a summary strip.
  *
- * Self-contained demo: role is a local toggle (top-right) so you can
- * preview Admin vs Employee without real auth wired up yet.
+ * Connected to backend API.
  */
 
 function useHrmFonts() {
@@ -22,44 +22,28 @@ function useHrmFonts() {
   }, []);
 }
 
-const EMPLOYEES = ["Priya Nair", "Rahul Menon", "Fatima Sheikh", "Dev Kapoor"];
-
-function workHours(inT, outT) {
-  const [ih, im] = inT.split(":").map(Number);
-  const [oh, om] = outT.split(":").map(Number);
-  const mins = oh * 60 + om - (ih * 60 + im);
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-
-function extraHours(worked) {
-  const [h, m] = worked.split(":").map(Number);
-  const mins = h * 60 + m - 8 * 60;
-  if (mins <= 0) return "00:00";
-  const eh = Math.floor(mins / 60);
-  const em = mins % 60;
-  return `${String(eh).padStart(2, "0")}:${String(em).padStart(2, "0")}`;
-}
-
-// mock: per-employee check in/out for "today"
-const DAY_RECORDS = EMPLOYEES.map((name, i) => {
-  const checkIn = i % 2 === 0 ? "09:00" : "09:20";
-  const checkOut = i % 3 === 0 ? "18:10" : "18:00";
-  const worked = workHours(checkIn, checkOut);
-  return { name, checkIn, checkOut, worked, extra: extraHours(worked) };
-});
-
-// mock: current employee's history across recent days
-const HISTORY = [
-  { date: "22/10/2026", checkIn: "09:02", checkOut: "18:05", worked: "09:03", extra: "01:03" },
-  { date: "21/10/2026", checkIn: "09:00", checkOut: "17:55", worked: "08:55", extra: "00:00" },
-  { date: "20/10/2026", checkIn: "09:12", checkOut: "18:20", worked: "09:08", extra: "01:08" },
-  { date: "19/10/2026", checkIn: "08:58", checkOut: "18:02", worked: "09:04", extra: "01:04" },
-  { date: "18/10/2026", checkIn: "09:05", checkOut: "17:50", worked: "08:45", extra: "00:00" },
+const NAV_ITEMS = [
+  { label: "Employees", key: "employees" },
+  { label: "Attendance", key: "attendance" },
+  { label: "Time Off", key: "timeoff" },
 ];
 
-function TopNav({ role, setRole }) {
+const backArrowStyle = {
+  width: 30,
+  height: 30,
+  borderRadius: 8,
+  border: "1px solid var(--hrm-line)",
+  background: "var(--hrm-ink-3)",
+  color: "var(--hrm-paper)",
+  cursor: "pointer",
+  fontSize: 15,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+};
+
+function TopNav({ role, onBack, onNavigate }) {
   return (
     <div
       style={{
@@ -72,6 +56,9 @@ function TopNav({ role, setRole }) {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+        <button onClick={onBack} aria-label="Back to Odooui" style={backArrowStyle}>
+          ←
+        </button>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div
             style={{
@@ -92,26 +79,31 @@ function TopNav({ role, setRole }) {
           <span style={{ fontWeight: 700, fontSize: 15 }}>Ledger HR</span>
         </div>
         <nav style={{ display: "flex", gap: 6 }}>
-          {["Employees", "Attendance", "Time Off"].map((label) => (
-            <div
-              key={label}
-              title={label === "Attendance" ? "" : "See EmployeeDashboard.jsx / TimeOff.jsx"}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 999,
-                fontSize: 13,
-                fontWeight: 600,
-                color: label === "Attendance" ? "#fff" : "var(--hrm-tape)",
-                background: label === "Attendance" ? "var(--hrm-signal)" : "transparent",
-              }}
-            >
-              {label}
-            </div>
-          ))}
+          {NAV_ITEMS.map(({ label, key }) => {
+            const active = key === "attendance";
+            return (
+              <button
+                key={key}
+                onClick={() => !active && onNavigate(key)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  border: "none",
+                  fontFamily: "inherit",
+                  color: active ? "#fff" : "var(--hrm-tape)",
+                  background: active ? "var(--hrm-signal)" : "transparent",
+                  cursor: active ? "default" : "pointer",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
         </nav>
       </div>
-      <button
-        onClick={() => setRole(role === "admin" ? "employee" : "admin")}
+      <span
         className="hrm-mono"
         style={{
           fontSize: 11,
@@ -120,31 +112,40 @@ function TopNav({ role, setRole }) {
           border: "1px solid var(--hrm-line)",
           background: "var(--hrm-ink-3)",
           color: "var(--hrm-tape)",
-          cursor: "pointer",
         }}
       >
-        Viewing as: {role === "admin" ? "Admin" : "Employee"}
-      </button>
+        {role === "admin" ? "Admin" : "Employee"}
+      </span>
     </div>
   );
 }
 
-function DateNav({ date, setDate, view, setView }) {
+function DateNav({ date, setDate }) {
   const shiftDay = (delta) => {
-    const [d, m, y] = date.split("/").map(Number);
-    const dt = new Date(y, m - 1, d + delta);
-    setDate(`${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`);
+    const dt = new Date(date);
+    dt.setDate(dt.getDate() + delta);
+    setDate(dt.toISOString().slice(0, 10));
   };
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
       <button onClick={() => shiftDay(-1)} style={navArrowStyle}>←</button>
       <button onClick={() => shiftDay(1)} style={navArrowStyle}>→</button>
-      <span className="hrm-mono" style={{ fontSize: 14, marginLeft: 4 }}>{date}</span>
-      <div style={{ marginLeft: "auto" }} className="hrm-toggle">
-        <button className={view === "date" ? "active" : ""} onClick={() => setView("date")}>Date</button>
-        <button className={view === "day" ? "active" : ""} onClick={() => setView("day")}>Day</button>
-      </div>
+      <input
+        type="date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+        className="hrm-mono"
+        style={{
+          background: "var(--hrm-ink-3)",
+          border: "1px solid var(--hrm-line)",
+          borderRadius: 8,
+          color: "var(--hrm-paper)",
+          padding: "5px 10px",
+          fontSize: 13,
+          fontFamily: "inherit"
+        }}
+      />
     </div>
   );
 }
@@ -170,22 +171,28 @@ function Table({ columns, rows }) {
           </div>
         ))}
       </div>
-      {rows.map((row, i) => (
-        <div
-          key={i}
-          style={{
-            display: "grid",
-            gridTemplateColumns: `1.4fr repeat(${columns.length - 1}, 1fr)`,
-            borderTop: "1px solid var(--hrm-line)",
-          }}
-        >
-          {row.map((cell, j) => (
-            <div key={j} className={j === 0 ? "" : "hrm-mono"} style={{ padding: "12px 14px", fontSize: 13 }}>
-              {cell}
-            </div>
-          ))}
+      {rows.length === 0 ? (
+        <div style={{ padding: "20px 14px", textAlign: "center", color: "var(--hrm-tape)", fontSize: 13 }}>
+          No records found.
         </div>
-      ))}
+      ) : (
+        rows.map((row, i) => (
+          <div
+            key={i}
+            style={{
+              display: "grid",
+              gridTemplateColumns: `1.4fr repeat(${columns.length - 1}, 1fr)`,
+              borderTop: "1px solid var(--hrm-line)",
+            }}
+          >
+            {row.map((cell, j) => (
+              <div key={j} className={j === 0 ? "" : "hrm-mono"} style={{ padding: "12px 14px", fontSize: 13 }}>
+                {cell || "—"}
+              </div>
+            ))}
+          </div>
+        ))
+      )}
     </div>
   );
 }
@@ -199,11 +206,51 @@ function SummaryStat({ label, value }) {
   );
 }
 
-export default function Attendance() {
+export default function Attendance({ onBack, onNavigate, session }) {
   useHrmFonts();
-  const [role, setRole] = useState("employee");
-  const [date, setDate] = useState("22/10/2026");
-  const [view, setView] = useState("date");
+  const role = session?.role || api.getSession()?.role || "employee";
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [adminRecords, setAdminRecords] = useState([]);
+  const [myHistory, setMyHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Admin: load records for selected date
+  useEffect(() => {
+    if (role !== "admin") return;
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const data = await api.attendanceForDate(selectedDate);
+        if (!cancelled) setAdminRecords(data || []);
+      } catch (err) {
+        console.error("Failed to load attendance:", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [role, selectedDate]);
+
+  // Employee: load own history
+  useEffect(() => {
+    if (role === "admin") return;
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const data = await api.myAttendance();
+        if (!cancelled) setMyHistory(data || []);
+      } catch (err) {
+        console.error("Failed to load history:", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [role]);
+
+  const daysPresent = myHistory.filter((r) => r.check_in).length;
 
   return (
     <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink-2)", padding: 16 }}>
@@ -245,14 +292,11 @@ export default function Attendance() {
 
       <div
         style={{
-          borderRadius: 10,
-          border: "1px solid var(--hrm-line)",
-          overflow: "hidden",
           background: "var(--hrm-ink)",
           minHeight: "calc(100vh - 32px)",
         }}
       >
-        <TopNav role={role} setRole={setRole} />
+        <TopNav role={role} onBack={onBack} onNavigate={onNavigate} />
 
         <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
           <h2 style={{ margin: "0 0 18px", fontSize: 18, fontWeight: 700 }}>Attendance</h2>
@@ -262,26 +306,33 @@ export default function Attendance() {
               <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: -8, marginBottom: 18 }}>
                 Admins and HR officers see every employee's attendance for the selected day.
               </p>
-              <DateNav date={date} setDate={setDate} view={view} setView={setView} />
-              <Table
-                columns={["Employee", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
-                rows={DAY_RECORDS.map((r) => [r.name, r.checkIn, r.checkOut, r.worked, r.extra])}
-              />
+              <DateNav date={selectedDate} setDate={setSelectedDate} />
+              {loading ? (
+                <div style={{ color: "var(--hrm-tape)", fontSize: 13, padding: 14 }}>Loading records…</div>
+              ) : (
+                <Table
+                  columns={["Employee", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
+                  rows={adminRecords.map((r) => [r.name, r.check_in, r.check_out, r.work_hours, r.extra_hours])}
+                />
+              )}
             </>
           ) : (
             <>
               <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-                <SummaryStat label="Days present" value="18" />
-                <SummaryStat label="Leaves taken" value="2" />
-                <SummaryStat label="Total working days" value="20" />
+                <SummaryStat label="Days recorded" value={daysPresent} />
+                <SummaryStat label="Total entries" value={myHistory.length} />
               </div>
               <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: -8, marginBottom: 12 }}>
                 You can only see your own attendance records.
               </p>
-              <Table
-                columns={["Date", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
-                rows={HISTORY.map((r) => [r.date, r.checkIn, r.checkOut, r.worked, r.extra])}
-              />
+              {loading ? (
+                <div style={{ color: "var(--hrm-tape)", fontSize: 13, padding: 14 }}>Loading history…</div>
+              ) : (
+                <Table
+                  columns={["Date", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
+                  rows={myHistory.map((r) => [r.date, r.check_in, r.check_out, r.work_hours, r.extra_hours])}
+                />
+              )}
             </>
           )}
         </div>
