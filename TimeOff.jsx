@@ -393,7 +393,7 @@ export default function TimeOff() {
   const [role, setRole] = useState("employee");
 
   return (
-    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink)" }}>
+    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink-2)", padding: 16 }}>
       <style>{`
         .hrm-scope {
           --hrm-ink: #121214;
@@ -430,16 +430,26 @@ export default function TimeOff() {
         .hrm-toggle button.active { background: var(--hrm-signal); color: #fff; }
       `}</style>
 
-      <TopNav role={role} setRole={setRole} />
+      <div
+        style={{
+          borderRadius: 10,
+          border: "1px solid var(--hrm-line)",
+          overflow: "hidden",
+          background: "var(--hrm-ink)",
+          minHeight: "calc(100vh - 32px)",
+        }}
+      >
+        <TopNav role={role} setRole={setRole} />
 
-      <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
-        <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700 }}>Time Off</h2>
-        <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: 0, marginBottom: 20 }}>
-          {role === "admin"
-            ? "Admins and HR officers view time off records and approve/reject them for all employees."
-            : "Employees can view and request only their own time off records."}
-        </p>
-        {role === "admin" ? <AdminView /> : <EmployeeView />}
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
+          <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700 }}>Time Off</h2>
+          <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: 0, marginBottom: 20 }}>
+            {role === "admin"
+              ? "Admins and HR officers view time off records and approve/reject them for all employees."
+              : "Employees can view and request only their own time off records."}
+          </p>
+          {role === "admin" ? <AdminView /> : <EmployeeView />}
+        </div>
       </div>
     </div>
   );

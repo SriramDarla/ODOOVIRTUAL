@@ -136,13 +136,26 @@ function initials(name) {
     .toUpperCase();
 }
 
-function Avatar({ name, size = 40 }) {
+// Deterministic "random" face photo per employee id, so the same
+// employee always gets the same placeholder face across renders.
+function avatarPhoto(id) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  const num = (hash % 70) + 1; // pravatar serves faces numbered 1–70
+  return `https://i.pravatar.cc/150?img=${num}`;
+}
+
+function Avatar({ name, id, size = 40 }) {
+  const photo = id ? avatarPhoto(id) : null;
   return (
     <div
       style={{
         width: size,
         height: size,
         borderRadius: "50%",
+        overflow: "hidden",
         background: "var(--hrm-ink-3)",
         border: "1px solid var(--hrm-line)",
         display: "flex",
@@ -154,7 +167,15 @@ function Avatar({ name, size = 40 }) {
         flexShrink: 0,
       }}
     >
-      {initials(name)}
+      {photo ? (
+        <img
+          src={photo}
+          alt={name}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      ) : (
+        initials(name)
+      )}
     </div>
   );
 }
@@ -235,7 +256,7 @@ function TopNav({ role, setRole, avatarOpen, setAvatarOpen, onMyProfile, current
             style={{ background: "none", border: "none", cursor: "pointer", position: "relative", padding: 0 }}
             aria-label="Account menu"
           >
-            <Avatar name={currentUser.name} size={36} />
+            <Avatar name={currentUser.name} id={currentUser.id} size={36} />
             <span
               style={{
                 position: "absolute",
@@ -379,7 +400,7 @@ function EmployeeCard({ emp, onClick }) {
           background: STATUS_COLOR[emp.status],
         }}
       />
-      <Avatar name={emp.name} size={44} />
+      <Avatar name={emp.name} id={emp.id} size={44} />
       <div style={{ marginTop: 12, fontWeight: 600, fontSize: 14.5 }}>{emp.name}</div>
       <div style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: 2 }}>{emp.role}</div>
     </button>
@@ -532,7 +553,7 @@ function ProfilePanel({ emp, editable, canSeeSalary, onClose }) {
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-            <Avatar name={emp.name} size={52} />
+            <Avatar name={emp.name} id={emp.id} size={52} />
             <div>
               <div style={{ fontWeight: 700, fontSize: 18 }}>{emp.name}</div>
               <div className="hrm-mono" style={{ fontSize: 12, color: "var(--hrm-tape)", marginTop: 2 }}>{emp.loginId}</div>
@@ -610,7 +631,7 @@ export default function EmployeeDashboard() {
   const canSeeSalary = role === "admin";
 
   return (
-    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink)" }}>
+    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink-2)", padding: 16 }}>
       <style>{`
         .hrm-scope {
           --hrm-ink: #121214;
@@ -652,43 +673,53 @@ export default function EmployeeDashboard() {
         }
       `}</style>
 
-      <TopNav
-        role={role}
-        setRole={setRole}
-        avatarOpen={avatarOpen}
-        setAvatarOpen={setAvatarOpen}
-        onMyProfile={() => setSelectedId(currentUser.id)}
-        currentUser={currentUser}
-        checkedIn={checkedIn}
-      />
+      <div
+        style={{
+          borderRadius: 10,
+          border: "1px solid var(--hrm-line)",
+          overflow: "hidden",
+          background: "var(--hrm-ink)",
+          minHeight: "calc(100vh - 32px)",
+        }}
+      >
+        <TopNav
+          role={role}
+          setRole={setRole}
+          avatarOpen={avatarOpen}
+          setAvatarOpen={setAvatarOpen}
+          onMyProfile={() => setSelectedId(currentUser.id)}
+          currentUser={currentUser}
+          checkedIn={checkedIn}
+        />
 
-      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 24px" }}>
-        <CheckInWidget checkedIn={checkedIn} onToggle={() => setCheckedIn(!checkedIn)} />
+        <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 24px" }}>
+          <CheckInWidget checkedIn={checkedIn} onToggle={() => setCheckedIn(!checkedIn)} />
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Employees</h2>
-          {role === "admin" && (
-            <button
-              style={{
-                background: "var(--hrm-signal)",
-                color: "#fff",
-                border: "none",
-                borderRadius: 8,
-                padding: "8px 16px",
-                fontWeight: 600,
-                fontSize: 13,
-                cursor: "pointer",
-              }}
-            >
-              + New Employee
-            </button>
-          )}
-        </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Employees</h2>
+            {role === "admin" && (
+              <button
+                style={{
+                  background: "var(--hrm-signal)",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "8px 16px",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                + New Employee
+              </button>
+            )}
+          </div>
 
-        <div className="hrm-grid">
-          {EMPLOYEES.map((emp) => (
-            <EmployeeCard key={emp.id} emp={emp} onClick={() => setSelectedId(emp.id)} />
-          ))}
+          <div className="hrm-grid">
+            {EMPLOYEES.map((emp) => (
+              <EmployeeCard key={emp.id} emp={emp} onClick={() => setSelectedId(emp.id)} />
+            ))}
+          </div>
         </div>
       </div>
 

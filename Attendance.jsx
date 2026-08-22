@@ -206,7 +206,7 @@ export default function Attendance() {
   const [view, setView] = useState("date");
 
   return (
-    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink)" }}>
+    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink-2)", padding: 16 }}>
       <style>{`
         .hrm-scope {
           --hrm-ink: #121214;
@@ -243,38 +243,48 @@ export default function Attendance() {
         .hrm-toggle button.active { background: var(--hrm-signal); color: #fff; }
       `}</style>
 
-      <TopNav role={role} setRole={setRole} />
+      <div
+        style={{
+          borderRadius: 10,
+          border: "1px solid var(--hrm-line)",
+          overflow: "hidden",
+          background: "var(--hrm-ink)",
+          minHeight: "calc(100vh - 32px)",
+        }}
+      >
+        <TopNav role={role} setRole={setRole} />
 
-      <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
-        <h2 style={{ margin: "0 0 18px", fontSize: 18, fontWeight: 700 }}>Attendance</h2>
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
+          <h2 style={{ margin: "0 0 18px", fontSize: 18, fontWeight: 700 }}>Attendance</h2>
 
-        {role === "admin" ? (
-          <>
-            <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: -8, marginBottom: 18 }}>
-              Admins and HR officers see every employee's attendance for the selected day.
-            </p>
-            <DateNav date={date} setDate={setDate} view={view} setView={setView} />
-            <Table
-              columns={["Employee", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
-              rows={DAY_RECORDS.map((r) => [r.name, r.checkIn, r.checkOut, r.worked, r.extra])}
-            />
-          </>
-        ) : (
-          <>
-            <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-              <SummaryStat label="Days present" value="18" />
-              <SummaryStat label="Leaves taken" value="2" />
-              <SummaryStat label="Total working days" value="20" />
-            </div>
-            <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: -8, marginBottom: 12 }}>
-              You can only see your own attendance records.
-            </p>
-            <Table
-              columns={["Date", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
-              rows={HISTORY.map((r) => [r.date, r.checkIn, r.checkOut, r.worked, r.extra])}
-            />
-          </>
-        )}
+          {role === "admin" ? (
+            <>
+              <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: -8, marginBottom: 18 }}>
+                Admins and HR officers see every employee's attendance for the selected day.
+              </p>
+              <DateNav date={date} setDate={setDate} view={view} setView={setView} />
+              <Table
+                columns={["Employee", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
+                rows={DAY_RECORDS.map((r) => [r.name, r.checkIn, r.checkOut, r.worked, r.extra])}
+              />
+            </>
+          ) : (
+            <>
+              <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
+                <SummaryStat label="Days present" value="18" />
+                <SummaryStat label="Leaves taken" value="2" />
+                <SummaryStat label="Total working days" value="20" />
+              </div>
+              <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: -8, marginBottom: 12 }}>
+                You can only see your own attendance records.
+              </p>
+              <Table
+                columns={["Date", "Check In", "Check Out", "Work Hours", "Extra Hours"]}
+                rows={HISTORY.map((r) => [r.date, r.checkIn, r.checkOut, r.worked, r.extra])}
+              />
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

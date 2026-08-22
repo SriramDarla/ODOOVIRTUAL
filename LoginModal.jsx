@@ -37,7 +37,7 @@ function genId(name, year, serial) {
 const HR_SAMPLE_ID = genId("Priya Nair", 2021, 1);
 const EMP_SAMPLE_ID = genId("Priya Nair", 2024, 7);
 
-export default function LoginModal({ open, onClose }) {
+export default function LoginModal({ open, onClose, onLoginSuccess }) {
   useLedgerFonts();
 
   // 'gateway' | 'hr' | 'employee'
@@ -86,7 +86,10 @@ export default function LoginModal({ open, onClose }) {
   const handleSignIn = (e) => {
     e.preventDefault();
     setToast("Signed in. Welcome back.");
-    setTimeout(() => onClose?.(), 900);
+    setTimeout(() => {
+      onClose?.();
+      onLoginSuccess?.();
+    }, 900);
   };
 
   const handleSignUp = (e) => {
@@ -112,20 +115,6 @@ export default function LoginModal({ open, onClose }) {
   const isHr = view === "hr";
   const isEmployee = view === "employee";
   const inPortal = isHr || isEmployee;
-
-  const brandTitle = isHr ? (
-    <>
-      HR
-      <br />
-      Ledger
-    </>
-  ) : (
-    <>
-      Employee
-      <br />
-      Ledger
-    </>
-  );
 
   const sampleId = isHr ? HR_SAMPLE_ID : EMP_SAMPLE_ID;
 
@@ -174,6 +163,14 @@ export default function LoginModal({ open, onClose }) {
           margin: 0;
         }
         .ldg-mono { font-family: 'IBM Plex Mono', monospace; }
+        .ldg-brand-title {
+          font-family: 'Tusker Grotesk', 'Anton', 'Inter', sans-serif;
+          font-weight: 800;
+          text-transform: uppercase;
+          line-height: 0.86;
+          letter-spacing: -0.01em;
+          margin: 0;
+        }
         .ldg-scope *:focus-visible {
           outline: 2px solid var(--ldg-signal);
           outline-offset: 2px;
@@ -305,15 +302,18 @@ export default function LoginModal({ open, onClose }) {
           style={{
             width: "100%",
             maxWidth: 880,
+            minHeight: 460,
             maxHeight: "92vh",
             overflowY: "auto",
             background: "var(--ldg-ink-2)",
             border: "1px solid var(--ldg-line)",
             borderRadius: 16,
             boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-            padding: "56px 48px",
+            padding: "48px",
             position: "relative",
             animation: "ldg-rise 0.22s ease",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
           <button
@@ -333,61 +333,57 @@ export default function LoginModal({ open, onClose }) {
             ✕
           </button>
 
-          <div style={{ textAlign: "center", marginBottom: 40 }}>
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 12,
-                overflow: "hidden",
-                background: "var(--ldg-ink-3)",
-                border: "1px solid var(--ldg-line)",
-                margin: "0 auto 20px",
-              }}
-            >
-              <img
-                src="/ledger-logo.png"
-                alt="Ledger HR"
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
-            </div>
-            <h1 style={{ fontSize: 30 }}>Ledger HR</h1>
-            <p style={{ color: "var(--ldg-tape)", fontSize: 13.5, lineHeight: 1.6, marginTop: 10 }}>
-              One record for every hire — attendance, time off, and pay, kept in step.
-            </p>
-          </div>
-
-          <div className="ldg-gateway-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div className="ldg-gateway-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, flex: 1 }}>
             <button
               className="ldg-portal-card"
+              style={{ display: "flex", alignItems: "flex-start", justifyContent: "flex-end", flexDirection: "column", textAlign: "left" }}
               onClick={() => {
                 setMode("signin");
                 setView("employee");
               }}
             >
-              <div className="ldg-mono" style={{ fontSize: 11, color: "var(--ldg-signal)", letterSpacing: "0.08em", marginBottom: 10 }}>
-                PORTAL
-              </div>
-              <h3 style={{ fontSize: 19, marginBottom: 8 }}>Employee login</h3>
-              <p style={{ fontSize: 13, color: "var(--ldg-tape)", lineHeight: 1.55 }}>
-                Sign in to view your attendance, time off, and payslips.
-              </p>
+              <h3
+                style={{
+                  fontFamily: "'Tusker Grotesk', 'Anton', 'Inter', sans-serif",
+                  fontWeight: 800,
+                  fontSize: "clamp(36px, 8vw, 64px)",
+                  lineHeight: 0.92,
+                  letterSpacing: "-0.01em",
+                  textTransform: "uppercase",
+                  margin: 0,
+                  width: "100%",
+                }}
+              >
+                Employee
+                <br />
+                Login
+              </h3>
             </button>
 
             <button
               className="ldg-portal-card"
+              style={{ display: "flex", alignItems: "flex-start", justifyContent: "flex-end", flexDirection: "column", textAlign: "left" }}
               onClick={() => {
                 setMode("signin");
                 setView("hr");
               }}
             >
-              <div className="ldg-mono" style={{ fontSize: 11, color: "var(--ldg-signal)", letterSpacing: "0.08em", marginBottom: 10 }}>
-                PORTAL
-              </div>
-              <h3 style={{ fontSize: 19, marginBottom: 8 }}>HR login</h3>
-              <p style={{ fontSize: 13, color: "var(--ldg-tape)", lineHeight: 1.55 }}>
-                Sign in as an admin, or set up a new organization.
-              </p>
+              <h3
+                style={{
+                  fontFamily: "'Tusker Grotesk', 'Anton', 'Inter', sans-serif",
+                  fontWeight: 800,
+                  fontSize: "clamp(36px, 8vw, 64px)",
+                  lineHeight: 0.92,
+                  letterSpacing: "-0.01em",
+                  textTransform: "uppercase",
+                  margin: 0,
+                  width: "100%",
+                }}
+              >
+                HR
+                <br />
+                Login
+              </h3>
             </button>
           </div>
         </div>
@@ -422,31 +418,22 @@ export default function LoginModal({ open, onClose }) {
               borderRight: "1px solid var(--ldg-line)",
             }}
           >
-            <div>
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  overflow: "hidden",
-                  background: "var(--ldg-ink-3)",
-                  border: "1px solid var(--ldg-line)",
-                }}
-              >
-                <img
-                  src="/ledger-logo.png"
-                  alt="Ledger HR"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              </div>
-              <h1 style={{ fontSize: isEmployee ? 26 : 30, marginTop: 24, lineHeight: 1.15 }}>
-                {brandTitle}
+            <div style={{ flex: 1, display: "flex", alignItems: "flex-end" }}>
+              <h1 className="ldg-brand-title" style={{ fontSize: isEmployee ? 52 : 62 }}>
+                {isHr ? (
+                  <>
+                    HR
+                    <br />
+                    Ledger
+                  </>
+                ) : (
+                  <>
+                    Employee
+                    <br />
+                    Ledger
+                  </>
+                )}
               </h1>
-              <p style={{ color: "var(--ldg-tape)", fontSize: 13.5, lineHeight: 1.6, marginTop: 12, maxWidth: 280 }}>
-                {isHr
-                  ? "Manage attendance, time off, and pay for every hire in one place."
-                  : "Check your attendance, request time off, and view your payslips."}
-              </p>
             </div>
             <div style={{ borderTop: "1px solid var(--ldg-line)", paddingTop: 16, marginTop: 24 }}>
               <div style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.09em", color: "var(--ldg-tape)" }}>
