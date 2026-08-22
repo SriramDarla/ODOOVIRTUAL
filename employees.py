@@ -118,11 +118,9 @@ def get_employee(employee_id: str, current=Depends(get_current_user)):
     if is_self or is_admin:
         data["private_info"] = emp.get("private_info", {})
         data["editable"] = True
+        data["salary"] = calc_salary_breakdown(emp.get("monthly_wage", 0))
     else:
         data["editable"] = False
-
-    if is_admin:
-        data["salary"] = calc_salary_breakdown(emp.get("monthly_wage", 0))
 
     return data
 

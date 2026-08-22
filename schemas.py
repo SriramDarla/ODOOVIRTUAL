@@ -32,6 +32,7 @@ class TokenResponse(BaseModel):
     role: str
     user_id: str
     name: str
+    avatar_url: Optional[str] = None
 
 
 # ---------- Employees ----------

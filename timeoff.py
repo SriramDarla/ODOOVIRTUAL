@@ -42,10 +42,16 @@ def get_allocations(current=Depends(get_current_user)):
 
 @router.post("/requests")
 def create_request(payload: TimeOffRequestCreate, current=Depends(get_current_user)):
+    from datetime import date
     if payload.type not in TIME_OFF_TYPES:
         raise HTTPException(status_code=400, detail="Invalid time off type")
+    if payload.start_date < date.today():
+        raise HTTPException(
+            status_code=400,
+            detail="Applying for leave in the past is not possible. Please select today or a future date."
+        )
     if payload.end_date < payload.start_date:
-        raise HTTPException(status_code=400, detail="End date must be after start date")
+        raise HTTPException(status_code=400, detail="End date must be on or after start date")
 
     record = {
         "id": str(uuid.uuid4()),

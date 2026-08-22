@@ -68,6 +68,14 @@ def my_attendance(current=Depends(get_current_user)):
     return sorted(records, key=lambda r: r["date"], reverse=True)
 
 
+@router.get("/user/{user_id}")
+def user_attendance(user_id: str, current=Depends(get_current_user)):
+    if current["role"] != "admin" and current["id"] != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    records = attendance.search((Q.company_id == current["company_id"]) & (Q.user_id == user_id))
+    return sorted(records, key=lambda r: r["date"], reverse=True)
+
+
 @router.get("")
 def all_attendance_for_date(date: str = QueryParam(..., description="YYYY-MM-DD"), admin=Depends(require_admin)):
     company_users = {u["id"]: u for u in users.search(Q.company_id == admin["company_id"])}
@@ -86,3 +94,9 @@ def all_attendance_for_date(date: str = QueryParam(..., description="YYYY-MM-DD"
             "extra_hours": r.get("extra_hours"),
         })
     return result
+
+
+@router.get("/date/{date}")
+def all_attendance_for_date_path(date: str, admin=Depends(require_admin)):
+    return all_attendance_for_date(date=date, admin=admin)
+

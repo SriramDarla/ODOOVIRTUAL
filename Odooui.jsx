@@ -35,7 +35,7 @@ const REEL_ITEMS = [
   },
   {
     code: "03",
-    client: "ATTENDENCE",
+    client: "ATTENDANCE",
     role: "Product Reveal — Mix & Master",
     hue: "#e5484d",
   },
@@ -202,12 +202,31 @@ export default function Odooui() {
     useState(false);
 
   // Whether the visitor has signed in yet. Every card other than
+  // Whether the visitor has signed in yet. Every card other than
   // "login" is gated behind this until a successful sign-in.
   const [isLoggedIn, setIsLoggedIn] =
     useState(() => api.isLoggedIn());
 
   // The authenticated user's session data (role, name, id, login_id)
   const [session, setSession] = useState(() => api.getSession());
+
+  // Subscribe to external session events (such as token expiration or sign in/out)
+  useEffect(() => {
+    const sync = ({ loggedIn, user } = {}) => {
+      const active = loggedIn !== undefined ? loggedIn : api.isLoggedIn();
+      const current = user !== undefined ? user : api.getSession();
+      setIsLoggedIn(active);
+      setSession(current);
+    };
+
+    const unsubscribe = api.onSessionChange(sync);
+    const onStorage = () => sync();
+    window.addEventListener("storage", onStorage);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
 
   // 'hidden' | 'visible' | 'fading' — drives the full-screen
   // "LOGIN SUCCESSFUL" message shown right after signing in.
@@ -228,11 +247,15 @@ export default function Odooui() {
     ];
   }, []);
 
-  const handleLogout = useCallback(() => {
+  const handleLogout = useCallback((openLogin = false) => {
     api.logout();
     setIsLoggedIn(false);
     setSession(null);
-    setActivePage(null);
+    if (openLogin) {
+      setLoginOpen(true);
+    } else {
+      setActivePage(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -494,7 +517,21 @@ export default function Odooui() {
     }
   };
 
-  /* ================= NAVIGATION ================= */
+  const handleCardPageNavigation = (pageKey, cardIndex) => {
+    setMenuOpen(false);
+    if (typeof cardIndex === "number" && cardIndex !== currentCard) {
+      changeCard(cardIndex);
+    }
+    if (pageKey === "login") {
+      setLoginOpen(true);
+    } else if (pageKey) {
+      if (isLoggedIn) {
+        setActivePage(pageKey);
+      } else {
+        setLoginOpen(true);
+      }
+    }
+  };
 
   const scrollTo = (id) => (e) => {
     e.preventDefault();
@@ -546,12 +583,57 @@ export default function Odooui() {
           : TimeOff;
 
     return (
-      <PageComponent
-        onBack={() => setActivePage(null)}
-        onNavigate={(page) => setActivePage(page)}
-        session={session}
-        onLogout={handleLogout}
-      />
+      <>
+        <PageComponent
+          onBack={() => setActivePage(null)}
+          onNavigate={(page) => setActivePage(page)}
+          session={session}
+          onLogout={handleLogout}
+          onOpenLogin={() => setLoginOpen(true)}
+        />
+
+        <LoginModal
+          open={loginOpen}
+          onClose={() => setLoginOpen(false)}
+          onLoginSuccess={handleLoginSuccess}
+        />
+
+        {loginSuccessStage !== "hidden" && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 998,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "black",
+              opacity: loginSuccessStage === "visible" ? 1 : 0,
+              transition: "opacity 0.7s ease",
+              pointerEvents:
+                loginSuccessStage === "visible" ? "auto" : "none",
+            }}
+          >
+            <div
+              className="odu-tusker"
+              style={{
+                fontSize: "clamp(4rem, 14vw, 16rem)",
+                fontWeight: 800,
+                lineHeight: 0.85,
+                letterSpacing: "0.01em",
+                textTransform: "uppercase",
+                color: "#e5484d",
+                textAlign: "center",
+                padding: "0 24px",
+              }}
+            >
+              Login
+              <br />
+              Successful
+            </div>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -1416,8 +1498,7 @@ export default function Odooui() {
                 maxWidth: 480,
               }}
             >
-              Have a picture that needs
-              sound?
+              Want to simplify Human Resources?
             </div>
 
             <div
@@ -1459,7 +1540,9 @@ export default function Odooui() {
           position: "fixed",
           inset: 0,
           background:
-            "rgba(0,0,0,0.5)",
+            "rgba(0,0,0,0.6)",
+          backdropFilter:
+            "blur(4px)",
           opacity:
             menuOpen ? 1 : 0,
           pointerEvents:
@@ -1480,7 +1563,7 @@ export default function Odooui() {
           right: 0,
           height: "100%",
           width:
-            "min(80vw, 300px)",
+            "min(85vw, 320px)",
           background:
             "var(--ink-2)",
           borderLeft:
@@ -1491,59 +1574,100 @@ export default function Odooui() {
           transition:
             "transform 0.3s ease",
           zIndex: 50,
-          padding: "24px 28px",
+          padding: "24px 24px",
           display: "flex",
           flexDirection: "column",
-          gap: 24,
+          gap: 20,
         }}
       >
-        <button
-          onClick={() =>
-            setMenuOpen(false)
-          }
-          aria-label="Close menu"
-          style={{
-            alignSelf: "flex-end",
-            background: "none",
-            border: "none",
-            color:
-              "var(--paper)",
-            fontSize: 22,
-            cursor: "pointer",
-          }}
-        >
-          ×
-        </button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>
+          <span style={{ fontSize: 11, letterSpacing: "0.12em", color: "var(--tape)", textTransform: "uppercase", fontWeight: 600 }}>
+            Menu
+          </span>
+          <button
+            onClick={() =>
+              setMenuOpen(false)
+            }
+            aria-label="Close menu"
+            style={{
+              background: "none",
+              border: "none",
+              color:
+                "var(--paper)",
+              fontSize: 24,
+              cursor: "pointer",
+              padding: "0 4px",
+              lineHeight: 1,
+            }}
+          >
+            ×
+          </button>
+        </div>
 
-        <a
-          href="#work"
-          onClick={scrollToAndClose(
-            "work"
-          )}
-          style={drawerLinkStyle}
-        >
-          Work
-        </a>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {REEL_ITEMS.map((item, idx) => {
+            const pageKey = CARD_PAGES[idx];
+            const isCurrent = currentCard === idx;
+            return (
+              <button
+                key={item.code}
+                onClick={() => handleCardPageNavigation(pageKey, idx)}
+                style={{
+                  ...drawerLinkStyle,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "12px 14px",
+                  borderRadius: 6,
+                  background: isCurrent ? "rgba(229,72,77,0.12)" : "var(--ink)",
+                  border: isCurrent ? "1px solid var(--signal)" : "1px solid var(--line)",
+                  color: isCurrent ? "#fff" : "var(--paper)",
+                  transition: "all 0.15s ease",
+                  cursor: "pointer",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ fontSize: 11, color: isCurrent ? "var(--signal)" : "var(--tape)" }}>
+                    {item.code}
+                  </span>
+                  <span style={{ fontWeight: 600, fontSize: 14 }}>
+                    {item.client}
+                  </span>
+                </div>
+                <span style={{ fontSize: 12, color: isCurrent ? "var(--signal)" : "var(--tape)" }}>
+                  →
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-        <a
-          href="#studio"
-          onClick={scrollToAndClose(
-            "studio"
-          )}
-          style={drawerLinkStyle}
-        >
-          Studio
-        </a>
-
-        <a
-          href="#contact"
-          onClick={scrollToAndClose(
-            "contact"
-          )}
-          style={drawerLinkStyle}
-        >
-          Contact
-        </a>
+        {isLoggedIn && (
+          <div style={{ marginTop: "auto", borderTop: "1px solid var(--line)", paddingTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ fontSize: 11, color: "var(--tape)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              Signed in as {session?.name || "User"} ({session?.role || "Employee"})
+            </div>
+            <button
+              onClick={() => {
+                setMenuOpen(false);
+                handleLogout();
+              }}
+              style={{
+                ...drawerLinkStyle,
+                color: "var(--signal)",
+                padding: "8px 12px",
+                borderRadius: 6,
+                background: "rgba(229,72,77,0.1)",
+                border: "1px solid rgba(229,72,77,0.25)",
+                display: "block",
+                textAlign: "center",
+                cursor: "pointer",
+              }}
+            >
+              Sign Out
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ================= LOGIN POPUP ================= */}

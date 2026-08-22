@@ -75,3 +75,33 @@ def today_str() -> str:
 
 def now_hhmm() -> str:
     return datetime.now().strftime("%H:%M")
+
+
+def evaluate_password_strength(password: str) -> tuple[bool, str, str]:
+    """
+    Evaluates password strength.
+    Returns: (is_acceptable: bool, level: 'weak'|'medium'|'strong', reason: str)
+    Requirement: At least 'medium' strength (minimum 8 chars + at least 3 character classes).
+    """
+    if not password or len(password) < 8:
+        return False, "weak", "Password must be at least 8 characters long."
+
+    has_lower = any(c.islower() for c in password)
+    has_upper = any(c.isupper() for c in password)
+    has_digit = any(c.isdigit() for c in password)
+    has_special = any(not c.isalnum() for c in password)
+
+    score = sum([has_lower, has_upper, has_digit, has_special])
+
+    if score < 3:
+        missing = []
+        if not has_lower: missing.append("lowercase letter")
+        if not has_upper: missing.append("uppercase letter")
+        if not has_digit: missing.append("number")
+        if not has_special: missing.append("special character")
+        return False, "weak", f"Password is too weak. Please include at least 3 types (missing: {', '.join(missing)})."
+
+    if score >= 4 and len(password) >= 10:
+        return True, "strong", "Strong password."
+
+    return True, "medium", "Medium password strength."

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "./api.js";
+import ChangePasswordModal from "./ChangePasswordModal.jsx";
 
 /**
  * TIME OFF
@@ -45,58 +46,60 @@ const backArrowStyle = {
   flexShrink: 0,
 };
 
-function TopNav({ role, onBack, onNavigate }) {
+function TopNav({ role, onBack, onNavigate, onChangePassword }) {
   return (
     <div
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "12px 24px",
+        padding: "10px 28px",
         borderBottom: "1px solid var(--hrm-line)",
-        background: "var(--hrm-ink-2)",
+        background: "var(--hrm-ink)",
+        position: "sticky",
+        top: 0,
+        zIndex: 20,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-        <button onClick={onBack} aria-label="Back to Odooui" style={backArrowStyle}>
-          ←
+      <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+        <button
+          onClick={onBack}
+          aria-label="Back to home"
+          style={{
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: 5,
+            padding: 6,
+          }}
+        >
+          <span style={{ width: 20, height: 2, background: "var(--hrm-paper)" }} />
+          <span style={{ width: 20, height: 2, background: "var(--hrm-paper)" }} />
+          <span style={{ width: 20, height: 2, background: "var(--hrm-paper)" }} />
         </button>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              overflow: "hidden",
-              background: "var(--hrm-ink-3)",
-              border: "1px solid var(--hrm-line)",
-            }}
-          >
-            <img
-              src="/ledger-logo.png"
-              alt="Ledger HR"
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          </div>
-          <span style={{ fontWeight: 700, fontSize: 15 }}>Ledger HR</span>
-        </div>
-        <nav style={{ display: "flex", gap: 6 }}>
+        <nav style={{ display: "flex", gap: 24 }}>
           {NAV_ITEMS.map(({ label, key }) => {
             const active = key === "timeoff";
             return (
               <button
                 key={key}
                 onClick={() => !active && onNavigate(key)}
+                className={active ? "hrm-nav-link active" : "hrm-nav-link"}
                 style={{
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  fontSize: 13,
+                  padding: "4px 0",
+                  fontSize: 12,
                   fontWeight: 600,
                   border: "none",
-                  fontFamily: "inherit",
-                  color: active ? "#fff" : "var(--hrm-tape)",
-                  background: active ? "var(--hrm-signal)" : "transparent",
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: active ? "var(--hrm-paper)" : "var(--hrm-tape)",
+                  background: "transparent",
                   cursor: active ? "default" : "pointer",
+                  transition: "color 0.2s ease",
                 }}
               >
                 {label}
@@ -105,19 +108,39 @@ function TopNav({ role, onBack, onNavigate }) {
           })}
         </nav>
       </div>
-      <span
-        className="hrm-mono"
-        style={{
-          fontSize: 11,
-          padding: "6px 10px",
-          borderRadius: 6,
-          border: "1px solid var(--hrm-line)",
-          background: "var(--hrm-ink-3)",
-          color: "var(--hrm-tape)",
-        }}
-      >
-        {role === "admin" ? "Admin" : "Employee"}
-      </span>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span
+          className="hrm-mono"
+          style={{
+            fontSize: 10.5,
+            padding: "4px 9px",
+            borderRadius: 5,
+            border: "1px solid var(--hrm-line)",
+            background: "var(--hrm-ink-3)",
+            color: "var(--hrm-tape)",
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
+          }}
+        >
+          {role === "admin" ? "Admin" : "Employee"}
+        </span>
+        <button
+          onClick={onChangePassword}
+          title="Change Password"
+          style={{
+            background: "var(--hrm-ink-3)",
+            border: "1px solid var(--hrm-line)",
+            color: "var(--hrm-tape)",
+            borderRadius: 6,
+            padding: "4px 10px",
+            fontSize: 11.5,
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+        >
+          🔑 Password
+        </button>
+      </div>
     </div>
   );
 }
@@ -136,14 +159,16 @@ function StatusPill({ status }) {
   );
 }
 
-function AdminView() {
+function AdminView({ onLogout, onOpenLogin, session }) {
   const [tab, setTab] = useState("timeoff");
   const [requests, setRequests] = useState([]);
   const [allocations, setAllocations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
 
   const loadData = async () => {
     setLoading(true);
+    setFetchError("");
     try {
       const [reqs, allocs] = await Promise.all([
         api.getTimeOffRequests(),
@@ -153,6 +178,7 @@ function AdminView() {
       setAllocations(allocs || []);
     } catch (err) {
       console.error("Failed to load timeoff data:", err);
+      setFetchError(err.message || "Failed to load time off records");
     } finally {
       setLoading(false);
     }
@@ -160,7 +186,7 @@ function AdminView() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [session]);
 
   const decide = async (id, status) => {
     try {
@@ -170,6 +196,29 @@ function AdminView() {
       alert(err.message || "Failed to update request");
     }
   };
+
+  if (fetchError) {
+    return (
+      <div style={{ background: "rgba(229,72,77,0.12)", border: "1px solid rgba(229,72,77,0.3)", borderRadius: 10, padding: 18, color: "var(--hrm-paper)", fontSize: 13, marginBottom: 20 }}>
+        <p style={{ margin: "0 0 10px", fontWeight: 600 }}>⚠️ {fetchError}</p>
+        <p style={{ margin: "0 0 12px", color: "var(--hrm-tape)", fontSize: 12 }}>You can retry loading this page or sign in to continue.</p>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button
+            onClick={loadData}
+            style={{ background: "var(--hrm-ink-3)", color: "var(--hrm-paper)", border: "1px solid var(--hrm-line)", borderRadius: 6, padding: "7px 14px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}
+          >
+            🔄 Try Again
+          </button>
+          <button
+            onClick={() => (onOpenLogin ? onOpenLogin() : onLogout?.(true))}
+            style={{ background: "var(--hrm-signal)", color: "#fff", border: "none", borderRadius: 6, padding: "7px 14px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}
+          >
+            🔑 Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -257,46 +306,146 @@ function pillBtn(color) {
   };
 }
 
-function MiniCalendar({ daysOff, onPickDay, selectedDay }) {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const monthName = today.toLocaleString("default", { month: "long", year: "numeric" });
+function SingleMonthCalendar({ year, month, approvedRequests, onPickDate, selectedDate }) {
+  const monthDate = new Date(year, month, 1);
+  const monthName = monthDate.toLocaleString("default", { month: "long", year: "numeric" });
   
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDayIndex = new Date(year, month, 1).getDay(); // 0 is Sun
   const firstWeekday = (firstDayIndex + 6) % 7; // Mon=0
   const cells = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
 
+  const pad = (n) => String(n).padStart(2, "0");
+
   return (
-    <div>
-      <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 8 }}>{monthName}</div>
+    <div style={{ flex: 1, minWidth: 220, background: "var(--hrm-ink-3)", border: "1px solid var(--hrm-line)", borderRadius: 10, padding: 14 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, textAlign: "center", color: "var(--hrm-paper)" }}>
+        {monthName}
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <div key={i} style={{ fontSize: 10.5, color: "var(--hrm-tape)", textAlign: "center" }}>{d}</div>
+          <div key={i} style={{ fontSize: 10.5, color: "var(--hrm-tape)", textAlign: "center", fontWeight: 600, paddingBottom: 4 }}>
+            {d}
+          </div>
         ))}
         {cells.map((d, i) => {
-          const isOff = d && daysOff.includes(d);
-          const isSelected = d === selectedDay;
+          if (!d) {
+            return <div key={i} style={{ aspectRatio: "1" }} />;
+          }
+          const dateStr = `${year}-${pad(month + 1)}-${pad(d)}`;
+          const isOff = approvedRequests.some((r) => r.start_date <= dateStr && dateStr <= r.end_date);
+          const isSelected = dateStr === selectedDate;
+          
           return (
             <button
               key={i}
-              disabled={!d}
-              onClick={() => d && onPickDay(d)}
+              onClick={() => onPickDate?.(dateStr)}
               style={{
                 aspectRatio: "1",
                 fontSize: 11.5,
                 borderRadius: 6,
                 border: isSelected ? "1px solid var(--hrm-signal)" : "1px solid transparent",
-                background: !d ? "transparent" : isOff ? "rgba(229,72,77,0.18)" : "var(--hrm-ink-3)",
-                color: !d ? "transparent" : isOff ? "var(--hrm-signal)" : "var(--hrm-paper)",
-                cursor: d ? "pointer" : "default",
+                background: isOff ? "rgba(229,72,77,0.24)" : isSelected ? "rgba(229,72,77,0.1)" : "var(--hrm-ink-2)",
+                color: isOff ? "var(--hrm-signal)" : isSelected ? "var(--hrm-signal)" : "var(--hrm-paper)",
+                fontWeight: isOff || isSelected ? 700 : 500,
+                cursor: "pointer",
+                padding: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.15s ease",
               }}
+              title={isOff ? `Approved Time Off: ${dateStr}` : dateStr}
             >
-              {d || ""}
+              {d}
             </button>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+function ThreeMonthCalendar({ approvedRequests, selectedDate, onPickDate }) {
+  const [baseDate, setBaseDate] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+
+  const shiftMonths = (delta) => {
+    setBaseDate((prev) => {
+      const next = new Date(prev);
+      next.setMonth(next.getMonth() + delta);
+      return next;
+    });
+  };
+
+  const months = [0, 1, 2].map((offset) => {
+    const d = new Date(baseDate);
+    d.setMonth(d.getMonth() + offset);
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+
+  const arrowBtnStyle = {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    border: "1px solid var(--hrm-line)",
+    background: "var(--hrm-ink-3)",
+    color: "var(--hrm-paper)",
+    cursor: "pointer",
+    fontSize: 16,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    transition: "all 0.15s ease",
+  };
+
+  return (
+    <div style={{ background: "var(--hrm-ink-2)", border: "1px solid var(--hrm-line)", borderRadius: 14, padding: "20px 22px", marginBottom: 24 }}>
+      {/* Calendar Header with Navigation Arrows on Either End */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
+        <button
+          onClick={() => shiftMonths(-1)}
+          style={arrowBtnStyle}
+          aria-label="Previous month"
+          title="Move backward in time (←)"
+        >
+          ←
+        </button>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "0.02em" }}>
+            3-Month Calendar
+          </span>
+          <span style={{ fontSize: 12, color: "var(--hrm-tape)" }}>
+            (Red highlight marks approved time off)
+          </span>
+        </div>
+
+        <button
+          onClick={() => shiftMonths(1)}
+          style={arrowBtnStyle}
+          aria-label="Next month"
+          title="Move forward in time (→)"
+        >
+          →
+        </button>
+      </div>
+
+      {/* 3 Months Container */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+        {months.map(({ year, month }) => (
+          <SingleMonthCalendar
+            key={`${year}-${month}`}
+            year={year}
+            month={month}
+            approvedRequests={approvedRequests}
+            onPickDate={onPickDate}
+            selectedDate={selectedDate}
+          />
+        ))}
       </div>
     </div>
   );
@@ -311,10 +460,20 @@ function RequestModal({ onClose, onSubmit }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!start || !end) {
       setError("Please select start and end dates");
+      return;
+    }
+    if (start < todayStr) {
+      setError("Applying for leave in the past is not possible. Please select today or a future date.");
+      return;
+    }
+    if (end < start) {
+      setError("End date must be on or after start date.");
       return;
     }
     setError("");
@@ -357,11 +516,11 @@ function RequestModal({ onClose, onSubmit }) {
           <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
             <div style={{ flex: 1 }}>
               <label style={labelStyle}>Validity — from</label>
-              <input type="date" value={start} onChange={(e) => setStart(e.target.value)} style={inputStyle} required />
+              <input type="date" min={todayStr} value={start} onChange={(e) => setStart(e.target.value)} style={inputStyle} required />
             </div>
             <div style={{ flex: 1 }}>
               <label style={labelStyle}>to</label>
-              <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} style={inputStyle} required />
+              <input type="date" min={start || todayStr} value={end} onChange={(e) => setEnd(e.target.value)} style={inputStyle} required />
             </div>
           </div>
 
@@ -431,16 +590,18 @@ const inputStyle = {
   boxSizing: "border-box",
 };
 
-function EmployeeView() {
+function EmployeeView({ onLogout, onOpenLogin, session }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState(null);
   const [toast, setToast] = useState("");
   const [allocation, setAllocation] = useState({ paid: 0, sick: 0 });
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
 
   const loadData = async () => {
     setLoading(true);
+    setFetchError("");
     try {
       const [alloc, reqs] = await Promise.all([
         api.getAllocations(),
@@ -450,6 +611,7 @@ function EmployeeView() {
       setRequests(reqs || []);
     } catch (err) {
       console.error("Failed to load employee time off data:", err);
+      setFetchError(err.message || "Failed to load time off data");
     } finally {
       setLoading(false);
     }
@@ -457,7 +619,7 @@ function EmployeeView() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [session]);
 
   const handleCreateRequest = async (payload) => {
     await api.createTimeOffRequest(payload);
@@ -465,21 +627,30 @@ function EmployeeView() {
     await loadData();
   };
 
-  // Derive days off in the current month from approved requests
-  const today = new Date();
-  const currentYear = today.getFullYear();
-  const currentMonth = today.getMonth(); // 0-indexed
+  const approvedRequests = requests.filter((r) => r.status === "approved");
 
-  const daysOff = [];
-  requests.filter((r) => r.status === "approved").forEach((r) => {
-    const s = new Date(r.start_date);
-    const e = new Date(r.end_date);
-    for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
-      if (d.getFullYear() === currentYear && d.getMonth() === currentMonth) {
-        daysOff.push(d.getDate());
-      }
-    }
-  });
+  if (fetchError) {
+    return (
+      <div style={{ background: "rgba(229,72,77,0.12)", border: "1px solid rgba(229,72,77,0.3)", borderRadius: 10, padding: 18, color: "var(--hrm-paper)", fontSize: 13, marginBottom: 20 }}>
+        <p style={{ margin: "0 0 10px", fontWeight: 600 }}>⚠️ {fetchError}</p>
+        <p style={{ margin: "0 0 12px", color: "var(--hrm-tape)", fontSize: 12 }}>You can retry loading this page or sign in to continue.</p>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button
+            onClick={loadData}
+            style={{ background: "var(--hrm-ink-3)", color: "var(--hrm-paper)", border: "1px solid var(--hrm-line)", borderRadius: 6, padding: "7px 14px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}
+          >
+            🔄 Try Again
+          </button>
+          <button
+            onClick={() => (onOpenLogin ? onOpenLogin() : onLogout?.(true))}
+            style={{ background: "var(--hrm-signal)", color: "#fff", border: "none", borderRadius: 6, padding: "7px 14px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}
+          >
+            🔑 Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -498,8 +669,18 @@ function EmployeeView() {
         </div>
       </div>
 
+      {/* 3-Month Calendar with Navigation Arrows on Either End */}
+      <ThreeMonthCalendar
+        approvedRequests={approvedRequests}
+        selectedDate={selectedDay}
+        onPickDate={(dateStr) => setSelectedDay(dateStr)}
+      />
+
+      {/* Requests Header and Table */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-        <div style={{ fontSize: 13, color: "var(--hrm-tape)" }}>Red dates mark approved time off.</div>
+        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          My Requests
+        </h3>
         <button
           onClick={() => setModalOpen(true)}
           style={{ background: "var(--hrm-signal)", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontWeight: 600, fontSize: 13, cursor: "pointer" }}
@@ -508,40 +689,29 @@ function EmployeeView() {
         </button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 20, alignItems: "start" }}>
-        <div style={{ background: "var(--hrm-ink-2)", border: "1px solid var(--hrm-line)", borderRadius: 12, padding: 18 }}>
-          <MiniCalendar daysOff={daysOff} onPickDay={setSelectedDay} selectedDay={selectedDay} />
-        </div>
-
-        <div>
-          <h3 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 600, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            My Requests
-          </h3>
-          <div style={{ border: "1px solid var(--hrm-line)", borderRadius: 10, overflow: "hidden" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr 1fr 0.8fr", background: "var(--hrm-ink-3)" }}>
-              {["Type", "Start", "End", "Days", "Status"].map((c) => (
-                <div key={c} style={{ padding: "8px 12px", fontSize: 11, color: "var(--hrm-tape)", textTransform: "uppercase", fontWeight: 600 }}>
-                  {c}
-                </div>
-              ))}
+      <div style={{ border: "1px solid var(--hrm-line)", borderRadius: 10, overflow: "hidden" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr 1fr 0.8fr", background: "var(--hrm-ink-3)" }}>
+          {["Type", "Start", "End", "Days", "Status"].map((c) => (
+            <div key={c} style={{ padding: "8px 12px", fontSize: 11, color: "var(--hrm-tape)", textTransform: "uppercase", fontWeight: 600 }}>
+              {c}
             </div>
-            {requests.length === 0 ? (
-              <div style={{ padding: "16px 12px", textAlign: "center", color: "var(--hrm-tape)", fontSize: 12.5 }}>
-                No requests submitted yet.
-              </div>
-            ) : (
-              requests.map((r) => (
-                <div key={r.id} style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr 1fr 0.8fr", borderTop: "1px solid var(--hrm-line)", alignItems: "center" }}>
-                  <div style={{ padding: "10px 12px", fontSize: 12.5 }}>{r.type}</div>
-                  <div className="hrm-mono" style={{ padding: "10px 12px", fontSize: 12 }}>{r.start_date}</div>
-                  <div className="hrm-mono" style={{ padding: "10px 12px", fontSize: 12 }}>{r.end_date}</div>
-                  <div className="hrm-mono" style={{ padding: "10px 12px", fontSize: 12 }}>{r.allocation_days}</div>
-                  <div style={{ padding: "10px 12px" }}><StatusPill status={r.status} /></div>
-                </div>
-              ))
-            )}
-          </div>
+          ))}
         </div>
+        {requests.length === 0 ? (
+          <div style={{ padding: "16px 12px", textAlign: "center", color: "var(--hrm-tape)", fontSize: 12.5 }}>
+            No requests submitted yet.
+          </div>
+        ) : (
+          requests.map((r) => (
+            <div key={r.id} style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr 0.8fr", borderTop: "1px solid var(--hrm-line)", alignItems: "center" }}>
+              <div style={{ padding: "10px 12px", fontSize: 12.5 }}>{r.type}</div>
+              <div className="hrm-mono" style={{ padding: "10px 12px", fontSize: 12 }}>{r.start_date}</div>
+              <div className="hrm-mono" style={{ padding: "10px 12px", fontSize: 12 }}>{r.end_date}</div>
+              <div className="hrm-mono" style={{ padding: "10px 12px", fontSize: 12 }}>{r.allocation_days}</div>
+              <div style={{ padding: "10px 12px" }}><StatusPill status={r.status} /></div>
+            </div>
+          ))
+        )}
       </div>
 
       {modalOpen && (
@@ -560,12 +730,23 @@ function EmployeeView() {
   );
 }
 
-export default function TimeOff({ onBack, onNavigate, session }) {
+export default function TimeOff({ onBack, onNavigate, session, onLogout, onOpenLogin }) {
   useHrmFonts();
   const role = session?.role || api.getSession()?.role || "employee";
+  const [changePassOpen, setChangePassOpen] = useState(false);
 
   return (
-    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink-2)", padding: 16 }}>
+    <div
+      className="hrm-scope"
+      style={{
+        minHeight: "calc(100vh - 20px)",
+        background: "var(--hrm-ink)",
+        borderRadius: 10,
+        border: "1px solid var(--hrm-line)",
+        overflow: "hidden",
+        position: "relative",
+      }}
+    >
       <style>{`
         .hrm-scope {
           --hrm-ink: #121214;
@@ -579,6 +760,30 @@ export default function TimeOff({ onBack, onNavigate, session }) {
           color: var(--hrm-paper);
         }
         .hrm-mono { font-family: 'IBM Plex Mono', monospace; }
+
+        /* Odooui-style nav underline */
+        .hrm-nav-link { position: relative; }
+        .hrm-nav-link::after {
+          content: '';
+          position: absolute;
+          left: 0; right: 0; bottom: -4px;
+          height: 1px;
+          background: var(--hrm-paper);
+          transform: scaleX(0);
+          transform-origin: left;
+          transition: transform 0.25s ease;
+        }
+        .hrm-nav-link.active::after { transform: scaleX(1); }
+        .hrm-nav-link:not(.active):hover { color: var(--hrm-paper) !important; }
+        .hrm-nav-link:not(.active):hover::after { transform: scaleX(1); background: var(--hrm-tape); }
+
+        /* Focus rings */
+        .hrm-scope a:focus-visible,
+        .hrm-scope button:focus-visible {
+          outline: 2px solid var(--hrm-signal);
+          outline-offset: 3px;
+        }
+
         .hrm-toggle {
           display: flex;
           gap: 4px;
@@ -598,28 +803,47 @@ export default function TimeOff({ onBack, onNavigate, session }) {
           color: var(--hrm-tape);
           cursor: pointer;
           font-family: inherit;
+          transition: color 0.15s;
         }
         .hrm-toggle button.active { background: var(--hrm-signal); color: #fff; }
       `}</style>
 
-      <div
-        style={{
-          background: "var(--hrm-ink)",
-          minHeight: "calc(100vh - 32px)",
-        }}
-      >
-        <TopNav role={role} onBack={onBack} onNavigate={onNavigate} />
+      <TopNav role={role} onBack={onBack} onNavigate={onNavigate} onChangePassword={() => setChangePassOpen(true)} />
 
-        <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
-          <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 700 }}>Time Off</h2>
-          <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: 0, marginBottom: 20 }}>
-            {role === "admin"
-              ? "Admins and HR officers view time off records and approve/reject them for all employees."
-              : "Employees can view and request only their own time off records."}
-          </p>
-          {role === "admin" ? <AdminView /> : <EmployeeView />}
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 6,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: "'IBM Plex Mono', monospace",
+              fontSize: 11,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: "var(--hrm-tape)",
+            }}
+          >
+            Time Off
+          </span>
+          <div style={{ flex: 1, height: 1, background: "var(--hrm-line)" }} />
         </div>
+        <p style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: 6, marginBottom: 20 }}>
+          {role === "admin"
+            ? "Admins and HR officers view time off records and approve/reject them for all employees."
+            : "Employees can view and request only their own time off records."}
+        </p>
+        {role === "admin" ? (
+          <AdminView onLogout={onLogout} onOpenLogin={onOpenLogin} session={session} />
+        ) : (
+          <EmployeeView onLogout={onLogout} onOpenLogin={onOpenLogin} session={session} />
+        )}
       </div>
+      <ChangePasswordModal open={changePassOpen} onClose={() => setChangePassOpen(false)} />
     </div>
   );
 }

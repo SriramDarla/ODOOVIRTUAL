@@ -5,20 +5,44 @@ function getToken() {
   return localStorage.getItem("hrm_token");
 }
 
+const sessionListeners = new Set();
+
+function notifySession() {
+  const loggedIn = !!getToken();
+  const user = getSession();
+  sessionListeners.forEach((fn) => {
+    try { fn({ loggedIn, user }); } catch { /* ignore */ }
+  });
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("hrm:session", { detail: { loggedIn, user } }));
+  }
+}
+
 function setSession(user) {
   if (!user) return;
   if (user.access_token) {
     localStorage.setItem("hrm_token", user.access_token);
+    const fresh = {
+      id: user.user_id || user.id,
+      login_id: user.login_id,
+      role: user.role,
+      name: user.name,
+      avatar_url: user.avatar_url || null,
+    };
+    localStorage.setItem("hrm_user", JSON.stringify(fresh));
+    notifySession();
+    return;
   }
   const existing = getSession() || {};
   const updated = {
-    id: user.user_id || user.id || existing.id,
+    id: user.id || user.user_id || existing.id,
     login_id: user.login_id || existing.login_id,
     role: user.role || existing.role,
     name: user.name || existing.name,
-    avatar_url: user.avatar_url !== undefined ? user.avatar_url : existing.avatar_url,
+    avatar_url: user.avatar_url !== undefined ? user.avatar_url : (existing.avatar_url || null),
   };
   localStorage.setItem("hrm_user", JSON.stringify(updated));
+  notifySession();
 }
 
 function getSession() {
@@ -29,13 +53,19 @@ function getSession() {
 function clearSession() {
   localStorage.removeItem("hrm_token");
   localStorage.removeItem("hrm_user");
+  notifySession();
 }
 
 async function request(path, { method = "GET", body, auth = true } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (auth) {
     const token = getToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    } else {
+      clearSession();
+      throw new Error("Not authenticated. Please sign in.");
+    }
   }
 
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -68,6 +98,13 @@ const api = {
   setSession,
   clearSession,
   isLoggedIn: () => !!getToken(),
+  onSessionChange(fn) {
+    sessionListeners.add(fn);
+    return () => sessionListeners.delete(fn);
+  },
+  logout() {
+    clearSession();
+  },
 
   // ---- auth ----
   async signup({ companyName, firstName, lastName, email, phone, password, confirmPassword }) {
@@ -89,6 +126,7 @@ const api = {
   },
 
   async login(loginId, password) {
+    clearSession();
     const data = await request("/auth/login", {
       auth: false,
       method: "POST",
@@ -131,6 +169,7 @@ const api = {
   checkOut: () => request("/attendance/check-out", { method: "POST" }),
   todayStatus: () => request("/attendance/today-status"),
   myAttendance: () => request("/attendance/me"),
+  userAttendance: (userId) => request(`/attendance/user/${userId}`),
   attendanceForDate: (dateStr) => request(`/attendance?date=${dateStr}`),
 
   // ---- time off ----

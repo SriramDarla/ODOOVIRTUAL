@@ -3,7 +3,7 @@ from datetime import date
 from fastapi import APIRouter, HTTPException, Depends
 from ..database import companies, users, Q
 from ..security import hash_password, verify_password, create_access_token, generate_temp_password
-from ..utils import generate_login_id, company_code_from_name
+from ..utils import generate_login_id, company_code_from_name, evaluate_password_strength
 from ..schemas import SignupRequest, LoginRequest, TokenResponse, ChangePasswordRequest
 from ..deps import get_current_user
 
@@ -14,6 +14,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def signup(payload: SignupRequest):
     if payload.password != payload.confirm_password:
         raise HTTPException(status_code=400, detail="Passwords do not match")
+
+    is_ok, level, reason = evaluate_password_strength(payload.password)
+    if not is_ok:
+        raise HTTPException(status_code=400, detail=reason)
 
     if users.get(Q.email == payload.email):
         raise HTTPException(status_code=400, detail="An account with this email already exists")
@@ -53,8 +57,14 @@ def signup(payload: SignupRequest):
     })
 
     token = create_access_token({"sub": user_id})
-    return TokenResponse(access_token=token, login_id=login_id, role="admin", user_id=user_id,
-                          name=f"{payload.admin_first_name} {payload.admin_last_name}")
+    return TokenResponse(
+        access_token=token,
+        login_id=login_id,
+        role="admin",
+        user_id=user_id,
+        name=f"{payload.admin_first_name} {payload.admin_last_name}",
+        avatar_url=None,
+    )
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -64,8 +74,14 @@ def login(payload: LoginRequest):
         raise HTTPException(status_code=401, detail="Invalid login ID or password")
 
     token = create_access_token({"sub": user["id"]})
-    return TokenResponse(access_token=token, login_id=user["login_id"], role=user["role"],
-                          user_id=user["id"], name=user["name"])
+    return TokenResponse(
+        access_token=token,
+        login_id=user["login_id"],
+        role=user["role"],
+        user_id=user["id"],
+        name=user["name"],
+        avatar_url=user.get("avatar_url"),
+    )
 
 
 @router.get("/me")
@@ -77,6 +93,11 @@ def me(user=Depends(get_current_user)):
 @router.post("/change-password")
 def change_password(payload: ChangePasswordRequest, user=Depends(get_current_user)):
     if not verify_password(payload.old_password, user["password_hash"]):
-        raise HTTPException(status_code=400, detail="Old password is incorrect")
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+
+    is_ok, level, reason = evaluate_password_strength(payload.new_password)
+    if not is_ok:
+        raise HTTPException(status_code=400, detail=reason)
+
     users.update({"password_hash": hash_password(payload.new_password)}, Q.id == user["id"])
-    return {"ok": True}
+    return {"ok": True, "message": "Password changed successfully."}

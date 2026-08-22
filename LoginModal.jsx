@@ -27,6 +27,53 @@ function useLedgerFonts() {
   }, []);
 }
 
+function getPasswordStrength(password) {
+  if (!password) {
+    return { score: 0, level: "none", label: "", color: "#8a8578", isAcceptable: false, checks: { length: false, lower: false, upper: false, number: false, special: false } };
+  }
+
+  const checks = {
+    length: password.length >= 8,
+    lower: /[a-z]/.test(password),
+    upper: /[A-Z]/.test(password),
+    number: /[0-9]/.test(password),
+    special: /[^A-Za-z0-9]/.test(password),
+  };
+
+  const classesCount = [checks.lower, checks.upper, checks.number, checks.special].filter(Boolean).length;
+
+  if (!checks.length || classesCount < 3) {
+    return {
+      score: checks.length ? 1 : 0,
+      level: "weak",
+      label: "Weak",
+      color: "#e5484d",
+      isAcceptable: false,
+      checks,
+    };
+  }
+
+  if (classesCount >= 4 && password.length >= 10) {
+    return {
+      score: 3,
+      level: "strong",
+      label: "Strong",
+      color: "#4CAF6D",
+      isAcceptable: true,
+      checks,
+    };
+  }
+
+  return {
+    score: 2,
+    level: "medium",
+    label: "Medium",
+    color: "#E0B23B",
+    isAcceptable: true,
+    checks,
+  };
+}
+
 export default function LoginModal({ open, onClose, onLoginSuccess }) {
   useLedgerFonts();
 
@@ -47,6 +94,8 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
   const [suPass, setSuPass] = useState("");
   const [suConfirmPass, setSuConfirmPass] = useState("");
   const [suError, setSuError] = useState("");
+
+  const suStrength = getPasswordStrength(suPass);
 
   // Reset back to the gateway each time the modal is opened fresh.
   useEffect(() => {
@@ -96,6 +145,10 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
 
   const handleSignUp = async (e) => {
     e.preventDefault();
+    if (!suStrength.isAcceptable) {
+      setSuError("Password strength must be at least Medium (minimum 8 characters with lowercase, uppercase, numbers/symbols).");
+      return;
+    }
     if (suPass !== suConfirmPass) {
       setSuError("Passwords don't match.");
       return;
@@ -618,6 +671,44 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
                     />
                   </div>
                 </div>
+
+                {suPass && (
+                  <div style={{ marginBottom: 14, background: "var(--ldg-ink-3)", border: "1px solid var(--ldg-line)", borderRadius: 8, padding: "10px 12px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                      <span style={{ fontSize: 11.5, color: "var(--ldg-tape)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>
+                        Password Strength
+                      </span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: suStrength.color }}>
+                        {suStrength.label}
+                      </span>
+                    </div>
+                    {/* Strength Progress Bar */}
+                    <div style={{ display: "flex", gap: 4, height: 4, borderRadius: 2, overflow: "hidden", marginBottom: 8 }}>
+                      <div style={{ flex: 1, background: suStrength.score >= 1 ? suStrength.color : "rgba(255,255,255,0.1)", borderRadius: 2, transition: "background 0.2s" }} />
+                      <div style={{ flex: 1, background: suStrength.score >= 2 ? suStrength.color : "rgba(255,255,255,0.1)", borderRadius: 2, transition: "background 0.2s" }} />
+                      <div style={{ flex: 1, background: suStrength.score >= 3 ? suStrength.color : "rgba(255,255,255,0.1)", borderRadius: 2, transition: "background 0.2s" }} />
+                    </div>
+                    {/* Criteria Pills */}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, fontSize: 11 }}>
+                      <span style={{ color: suStrength.checks.length ? "#4CAF6D" : "var(--ldg-tape)" }}>
+                        {suStrength.checks.length ? "✓" : "○"} 8+ chars
+                      </span>
+                      <span style={{ color: suStrength.checks.upper ? "#4CAF6D" : "var(--ldg-tape)" }}>
+                        {suStrength.checks.upper ? "✓" : "○"} Uppercase
+                      </span>
+                      <span style={{ color: suStrength.checks.lower ? "#4CAF6D" : "var(--ldg-tape)" }}>
+                        {suStrength.checks.lower ? "✓" : "○"} Lowercase
+                      </span>
+                      <span style={{ color: suStrength.checks.number ? "#4CAF6D" : "var(--ldg-tape)" }}>
+                        {suStrength.checks.number ? "✓" : "○"} Number
+                      </span>
+                      <span style={{ color: suStrength.checks.special ? "#4CAF6D" : "var(--ldg-tape)" }}>
+                        {suStrength.checks.special ? "✓" : "○"} Symbol
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="ldg-field" style={{ marginBottom: 6 }}>
                   <label>Confirm password</label>
                   <input

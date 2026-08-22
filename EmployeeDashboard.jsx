@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "./api.js";
+import ChangePasswordModal from "./ChangePasswordModal.jsx";
 
 /**
  * EMPLOYEE DASHBOARD
@@ -107,58 +108,60 @@ const backArrowStyle = {
   flexShrink: 0,
 };
 
-function TopNav({ role, avatarOpen, setAvatarOpen, onMyProfile, currentUser, checkedIn, onBack, onNavigate, onLogout }) {
+function TopNav({ role, avatarOpen, setAvatarOpen, onMyProfile, onChangePassword, currentUser, checkedIn, onBack, onNavigate, onLogout }) {
   return (
     <div
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "12px 24px",
+        padding: "10px 28px",
         borderBottom: "1px solid var(--hrm-line)",
-        background: "var(--hrm-ink-2)",
+        background: "var(--hrm-ink)",
+        position: "sticky",
+        top: 0,
+        zIndex: 20,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-        <button onClick={onBack} aria-label="Back to Odooui" style={backArrowStyle}>
-          ←
+      <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+        <button
+          onClick={onBack}
+          aria-label="Back to home"
+          style={{
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: 5,
+            padding: 6,
+          }}
+        >
+          <span style={{ width: 20, height: 2, background: "var(--hrm-paper)" }} />
+          <span style={{ width: 20, height: 2, background: "var(--hrm-paper)" }} />
+          <span style={{ width: 20, height: 2, background: "var(--hrm-paper)" }} />
         </button>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              overflow: "hidden",
-              background: "var(--hrm-ink-3)",
-              border: "1px solid var(--hrm-line)",
-            }}
-          >
-            <img
-              src="/ledger-logo.png"
-              alt="Ledger HR"
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          </div>
-          <span style={{ fontWeight: 700, fontSize: 15 }}>Ledger HR</span>
-        </div>
-        <nav style={{ display: "flex", gap: 6 }}>
+        <nav style={{ display: "flex", gap: 24 }}>
           {NAV_ITEMS.map(({ label, key }) => {
             const active = key === "employees";
             return (
               <button
                 key={key}
                 onClick={() => !active && onNavigate(key)}
+                className={active ? "hrm-nav-link active" : "hrm-nav-link"}
                 style={{
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  fontSize: 13,
+                  padding: "4px 0",
+                  fontSize: 12,
                   fontWeight: 600,
                   border: "none",
-                  fontFamily: "inherit",
-                  color: active ? "#fff" : "var(--hrm-tape)",
-                  background: active ? "var(--hrm-signal)" : "transparent",
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: active ? "var(--hrm-paper)" : "var(--hrm-tape)",
+                  background: "transparent",
                   cursor: active ? "default" : "pointer",
+                  transition: "color 0.2s ease",
                 }}
               >
                 {label}
@@ -172,12 +175,14 @@ function TopNav({ role, avatarOpen, setAvatarOpen, onMyProfile, currentUser, che
         <span
           className="hrm-mono"
           style={{
-            fontSize: 11,
-            padding: "6px 10px",
-            borderRadius: 6,
+            fontSize: 10.5,
+            padding: "4px 9px",
+            borderRadius: 5,
             border: "1px solid var(--hrm-line)",
             background: "var(--hrm-ink-3)",
             color: "var(--hrm-tape)",
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
           }}
         >
           {role === "admin" ? "Admin" : "Employee"}
@@ -189,17 +194,17 @@ function TopNav({ role, avatarOpen, setAvatarOpen, onMyProfile, currentUser, che
             style={{ background: "none", border: "none", cursor: "pointer", position: "relative", padding: 0 }}
             aria-label="Account menu"
           >
-            <Avatar name={currentUser.name || "User"} id={currentUser.id || "u"} avatar_url={currentUser.avatar_url} size={46} />
+            <Avatar name={currentUser.name || "User"} id={currentUser.id || "u"} avatar_url={currentUser.avatar_url} size={40} />
             <span
               style={{
                 position: "absolute",
                 bottom: -1,
                 right: -1,
-                width: 11,
-                height: 11,
+                width: 10,
+                height: 10,
                 borderRadius: "50%",
                 background: checkedIn ? STATUS_COLOR.present : STATUS_COLOR.absent,
-                border: "2px solid var(--hrm-ink-2)",
+                border: "2px solid var(--hrm-ink)",
               }}
             />
           </button>
@@ -207,17 +212,21 @@ function TopNav({ role, avatarOpen, setAvatarOpen, onMyProfile, currentUser, che
             <div
               style={{
                 position: "absolute",
-                top: 46,
+                top: 48,
                 right: 0,
-                background: "var(--hrm-ink-3)",
+                background: "var(--hrm-ink-2)",
                 border: "1px solid var(--hrm-line)",
                 borderRadius: 10,
                 overflow: "hidden",
-                minWidth: 150,
-                boxShadow: "0 10px 30px rgba(0,0,0,0.4)",
+                minWidth: 160,
+                boxShadow: "0 16px 40px rgba(0,0,0,0.5)",
                 zIndex: 20,
               }}
             >
+              <div style={{ padding: "12px 14px 8px", borderBottom: "1px solid var(--hrm-line)" }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--hrm-paper)" }}>{currentUser.name || "User"}</div>
+                <div className="hrm-mono" style={{ fontSize: 10.5, color: "var(--hrm-tape)", marginTop: 2 }}>{currentUser.login_id || ""}</div>
+              </div>
               <button
                 onClick={() => {
                   onMyProfile();
@@ -229,12 +238,21 @@ function TopNav({ role, avatarOpen, setAvatarOpen, onMyProfile, currentUser, che
               </button>
               <button
                 onClick={() => {
+                  onChangePassword?.();
+                  setAvatarOpen(false);
+                }}
+                style={dropdownItemStyle}
+              >
+                Change Password
+              </button>
+              <button
+                onClick={() => {
                   setAvatarOpen(false);
                   onLogout?.();
                 }}
                 style={{ ...dropdownItemStyle, color: "var(--hrm-signal)", borderTop: "1px solid var(--hrm-line)" }}
               >
-                Log Out
+                Sign Out
               </button>
             </div>
           )}
@@ -907,18 +925,68 @@ function NewEmployeeModal({ onClose, onCreated }) {
 
         {result ? (
           <div>
-            <div style={{ background: "rgba(76,175,109,0.12)", border: "1px solid rgba(76,175,109,0.3)", borderRadius: 10, padding: 16, marginBottom: 16 }}>
-              <div style={{ fontSize: 12, color: "var(--hrm-tape)", marginBottom: 4 }}>Login ID</div>
-              <div className="hrm-mono" style={{ fontSize: 16, fontWeight: 600 }}>{result.login_id}</div>
-              <div style={{ fontSize: 12, color: "var(--hrm-tape)", marginBottom: 4, marginTop: 12 }}>Temporary Password</div>
-              <div className="hrm-mono" style={{ fontSize: 16, fontWeight: 600 }}>{result.temporary_password}</div>
+            <div style={{ background: "rgba(76,175,109,0.12)", border: "1px solid rgba(76,175,109,0.35)", borderRadius: 10, padding: 18, marginBottom: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <div style={{ fontSize: 11.5, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Login ID</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(result.login_id);
+                    setError("Login ID copied to clipboard!");
+                    setTimeout(() => setError(""), 2000);
+                  }}
+                  style={{ background: "var(--hrm-ink-3)", border: "1px solid var(--hrm-line)", color: "var(--hrm-paper)", borderRadius: 4, padding: "2px 8px", fontSize: 11, cursor: "pointer" }}
+                >
+                  📋 Copy
+                </button>
+              </div>
+              <div className="hrm-mono" style={{ fontSize: 17, fontWeight: 700, color: "#fff", letterSpacing: "0.04em" }}>{result.login_id}</div>
+
+              <div style={{ height: 1, background: "var(--hrm-line)", margin: "12px 0" }} />
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <div style={{ fontSize: 11.5, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Temporary Password</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(result.temporary_password);
+                    setError("Password copied to clipboard!");
+                    setTimeout(() => setError(""), 2000);
+                  }}
+                  style={{ background: "var(--hrm-ink-3)", border: "1px solid var(--hrm-line)", color: "var(--hrm-paper)", borderRadius: 4, padding: "2px 8px", fontSize: 11, cursor: "pointer" }}
+                >
+                  📋 Copy
+                </button>
+              </div>
+              <div className="hrm-mono" style={{ fontSize: 17, fontWeight: 700, color: "var(--hrm-signal)", letterSpacing: "0.04em" }}>{result.temporary_password}</div>
             </div>
-            <p style={{ fontSize: 12, color: "var(--hrm-tape)", lineHeight: 1.6 }}>
-              {result.message}
+
+            {error && (
+              <div style={{ fontSize: 12, color: "#4CAF6D", textAlign: "center", marginBottom: 10, fontWeight: 500 }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                const creds = `Dayflow Credentials for ${form.first_name} ${form.last_name}:\nLogin ID: ${result.login_id}\nTemporary Password: ${result.temporary_password}\nPlease sign in and change your password upon first login.`;
+                navigator.clipboard.writeText(creds);
+                setError("Full credentials copied to clipboard!");
+                setTimeout(() => setError(""), 2000);
+              }}
+              style={{ width: "100%", padding: "9px 0", borderRadius: 8, border: "1px solid var(--hrm-line)", background: "var(--hrm-ink-3)", color: "var(--hrm-paper)", fontWeight: 600, fontSize: 12.5, cursor: "pointer", marginBottom: 8 }}
+            >
+              📋 Copy All Credentials
+            </button>
+
+            <p style={{ fontSize: 12, color: "var(--hrm-tape)", lineHeight: 1.5, margin: "8px 0 14px", textAlign: "center" }}>
+              Share this login ID and temporary password with the employee. They will be prompted to set their own password.
             </p>
+
             <button
               onClick={onClose}
-              style={{ width: "100%", padding: "10px 0", borderRadius: 8, border: "none", background: "var(--hrm-signal)", color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer", marginTop: 8 }}
+              style={{ width: "100%", padding: "10px 0", borderRadius: 8, border: "none", background: "var(--hrm-signal)", color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer" }}
             >
               Done
             </button>
@@ -956,15 +1024,214 @@ function NewEmployeeModal({ onClose, onCreated }) {
   );
 }
 
-export default function EmployeeDashboard({ onBack, onNavigate, session, onLogout }) {
+/* ============ EMPLOYEE SELF PROFILE VIEW ============ */
+
+function EmployeeSelfProfileView({ profile, onRefresh }) {
+  const [tab, setTab] = useState("personal");
+  const [editOpen, setEditOpen] = useState(false);
+
+  if (!profile) return null;
+
+  const personal = profile.personal_info || {};
+  const priv = profile.private_info || {};
+  const salary = profile.salary;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* Header Profile Card */}
+      <div
+        style={{
+          background: "var(--hrm-ink-2)",
+          border: "1px solid var(--hrm-line)",
+          borderRadius: 14,
+          padding: "24px 28px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 20,
+        }}
+      >
+        <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
+          <div style={{ position: "relative" }}>
+            <Avatar name={profile.name} id={profile.id} avatar_url={profile.avatar_url} size={84} />
+          </div>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{profile.name}</h2>
+              <span
+                className="hrm-mono"
+                style={{
+                  fontSize: 11,
+                  padding: "4px 8px",
+                  borderRadius: 6,
+                  background: "rgba(229,72,77,0.12)",
+                  color: "var(--hrm-signal)",
+                  fontWeight: 600,
+                }}
+              >
+                {profile.role === "admin" ? "Admin" : "Employee"}
+              </span>
+            </div>
+            <div className="hrm-mono" style={{ fontSize: 12.5, color: "var(--hrm-tape)", marginTop: 4 }}>
+              {profile.login_id}
+            </div>
+            <div style={{ fontSize: 13, color: "var(--hrm-tape)", marginTop: 4 }}>
+              {profile.job_title || "Team Member"} · {profile.department || "General"}
+              {profile.date_of_joining && ` · Joined ${profile.date_of_joining}`}
+            </div>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setEditOpen(true)}
+          style={{
+            background: "var(--hrm-signal)",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            padding: "10px 18px",
+            fontWeight: 600,
+            fontSize: 13.5,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            transition: "opacity 0.2s",
+          }}
+        >
+          <span>✏️</span> Edit Profile
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="hrm-toggle">
+        <button className={tab === "personal" ? "active" : ""} onClick={() => setTab("personal")}>
+          Personal Info
+        </button>
+        <button className={tab === "private" ? "active" : ""} onClick={() => setTab("private")}>
+          Private Info
+        </button>
+        {salary && (
+          <button className={tab === "salary" ? "active" : ""} onClick={() => setTab("salary")}>
+            Salary Details
+          </button>
+        )}
+      </div>
+
+      {/* Tab Panels */}
+      <div
+        style={{
+          background: "var(--hrm-ink-2)",
+          border: "1px solid var(--hrm-line)",
+          borderRadius: 14,
+          padding: "24px 28px",
+        }}
+      >
+        {tab === "personal" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div>
+              <div style={{ fontSize: 11.5, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
+                About
+              </div>
+              <div style={{ fontSize: 14, lineHeight: 1.6, color: "var(--hrm-paper)" }}>
+                {personal.about || "No bio added yet. Click 'Edit Profile' to add your bio."}
+              </div>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--hrm-line)", paddingTop: 18 }}>
+              <div style={{ fontSize: 11.5, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>
+                Skills &amp; Expertise
+              </div>
+              <div>
+                {(personal.skills || []).length > 0 ? (
+                  personal.skills.map((s) => <Chip key={s}>{s}</Chip>)
+                ) : (
+                  <span style={{ fontSize: 13, color: "var(--hrm-tape)" }}>None listed</span>
+                )}
+              </div>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--hrm-line)", paddingTop: 18 }}>
+              <div style={{ fontSize: 11.5, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
+                What I love about my job
+              </div>
+              <div style={{ fontSize: 14, lineHeight: 1.6, color: "var(--hrm-paper)" }}>
+                {personal.love_about_job || "None listed"}
+              </div>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--hrm-line)", paddingTop: 18 }}>
+              <div style={{ fontSize: 11.5, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>
+                Interests &amp; Hobbies
+              </div>
+              <div>
+                {(personal.interests || []).length > 0 ? (
+                  personal.interests.map((s) => <Chip key={s}>{s}</Chip>)
+                ) : (
+                  <span style={{ fontSize: 13, color: "var(--hrm-tape)" }}>None listed</span>
+                )}
+              </div>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--hrm-line)", paddingTop: 18 }}>
+              <div style={{ fontSize: 11.5, color: "var(--hrm-tape)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>
+                Certifications
+              </div>
+              <div>
+                {(personal.certifications || []).length > 0 ? (
+                  personal.certifications.map((s) => <Chip key={s}>{s}</Chip>)
+                ) : (
+                  <span style={{ fontSize: 13, color: "var(--hrm-tape)" }}>None listed</span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "private" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
+            <Field label="Home Address" value={priv.address} />
+            <Field label="Personal Email" value={priv.personal_email} />
+            <Field label="Personal Phone" value={priv.personal_phone} />
+            <Field label="Date of Birth" value={priv.dob} />
+            <Field label="Marital Status" value={priv.marital_status} />
+            <Field label="Emergency Contact" value={priv.emergency_contact} />
+          </div>
+        )}
+
+        {tab === "salary" && salary && (
+          <div>
+            <SalaryTab salary={salary} />
+          </div>
+        )}
+      </div>
+
+      {editOpen && (
+        <EditProfileModal
+          empData={profile}
+          onClose={() => setEditOpen(false)}
+          onSave={async () => {
+            await onRefresh();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function EmployeeDashboard({ onBack, onNavigate, session, onLogout, onOpenLogin }) {
   useHrmFonts();
 
-  const [userMe, setUserMe] = useState(() => session || api.getSession() || { name: "User", id: "u" });
+  const [userMe, setUserMe] = useState(() => session || api.getSession() || { name: "User", id: "" });
   const currentUser = userMe;
   const role = currentUser.role || "employee";
   const [employees, setEmployees] = useState([]);
-  const [loadingEmployees, setLoadingEmployees] = useState(true);
+  const [loadingEmployees, setLoadingEmployees] = useState(role === "admin");
   const [fetchError, setFetchError] = useState("");
+
+  const [myProfileData, setMyProfileData] = useState(null);
+  const [loadingMyProfile, setLoadingMyProfile] = useState(role === "employee");
 
   const [checkedIn, setCheckedIn] = useState(false);
   const [checkLoading, setCheckLoading] = useState(false);
@@ -973,6 +1240,30 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
   const [profileLoading, setProfileLoading] = useState(false);
 
   const [newEmpOpen, setNewEmpOpen] = useState(false);
+  const [changePassOpen, setChangePassOpen] = useState(false);
+
+  useEffect(() => {
+    if (session) {
+      setUserMe(session);
+    }
+  }, [session]);
+
+  const loadMyProfile = async () => {
+    try {
+      setLoadingMyProfile(true);
+      const me = await api.me();
+      if (me?.id) {
+        setUserMe(me);
+        api.setSession(me);
+        const profile = await api.getEmployee(me.id);
+        setMyProfileData(profile);
+      }
+    } catch (err) {
+      console.error("Failed to load my profile:", err);
+    } finally {
+      setLoadingMyProfile(false);
+    }
+  };
 
   const refreshCurrentUser = async () => {
     try {
@@ -984,27 +1275,29 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
     } catch { /* ignore */ }
   };
 
+  const fetchAdminEmployees = async () => {
+    if (role !== "admin") return;
+    try {
+      setFetchError("");
+      setLoadingEmployees(true);
+      const data = await api.getEmployees();
+      setEmployees(data || []);
+    } catch (err) {
+      console.error("Failed to fetch employees:", err);
+      setFetchError(err.message || "Failed to load employees");
+    } finally {
+      setLoadingEmployees(false);
+    }
+  };
+
   useEffect(() => {
     refreshCurrentUser();
-  }, []);
-
-  // Fetch employees
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setFetchError("");
-        const data = await api.getEmployees();
-        if (!cancelled) setEmployees(data || []);
-      } catch (err) {
-        console.error("Failed to fetch employees:", err);
-        if (!cancelled) setFetchError(err.message || "Failed to load employees");
-      } finally {
-        if (!cancelled) setLoadingEmployees(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
+    if (role === "employee") {
+      loadMyProfile();
+    } else if (role === "admin") {
+      fetchAdminEmployees();
+    }
+  }, [role, session]);
 
   // Check today's attendance status
   useEffect(() => {
@@ -1036,9 +1329,27 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
   };
 
   const openProfile = async (employeeId, showLoading = true) => {
+    const targetId = employeeId || currentUser?.id || userMe?.id;
+    if (!targetId) {
+      try {
+        const meData = await api.me();
+        if (meData?.id) {
+          setUserMe(meData);
+          if (showLoading) setProfileLoading(true);
+          const data = await api.getEmployee(meData.id);
+          setSelectedEmpData(data);
+          return;
+        }
+      } catch (err) {
+        console.error("Failed to load profile via me:", err);
+      } finally {
+        if (showLoading) setProfileLoading(false);
+      }
+      return;
+    }
     if (showLoading) setProfileLoading(true);
     try {
-      const data = await api.getEmployee(employeeId);
+      const data = await api.getEmployee(targetId);
       setSelectedEmpData(data);
     } catch (err) {
       console.error("Failed to load profile:", err);
@@ -1055,7 +1366,17 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
   };
 
   return (
-    <div className="hrm-scope" style={{ minHeight: "100vh", background: "var(--hrm-ink-2)", padding: 16 }}>
+    <div
+      className="hrm-scope"
+      style={{
+        minHeight: "calc(100vh - 20px)",
+        background: "var(--hrm-ink)",
+        borderRadius: 10,
+        border: "1px solid var(--hrm-line)",
+        overflow: "hidden",
+        position: "relative",
+      }}
+    >
       <style>{`
         .hrm-scope {
           --hrm-ink: #121214;
@@ -1069,6 +1390,33 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
           color: var(--hrm-paper);
         }
         .hrm-mono { font-family: 'IBM Plex Mono', monospace; }
+
+        /* Nav link underline — matches Odooui .odu-nav-link style */
+        .hrm-nav-link {
+          position: relative;
+        }
+        .hrm-nav-link::after {
+          content: '';
+          position: absolute;
+          left: 0; right: 0; bottom: -4px;
+          height: 1px;
+          background: var(--hrm-paper);
+          transform: scaleX(0);
+          transform-origin: left;
+          transition: transform 0.25s ease;
+        }
+        .hrm-nav-link.active::after { transform: scaleX(1); }
+        .hrm-nav-link:not(.active):hover { color: var(--hrm-paper) !important; }
+        .hrm-nav-link:not(.active):hover::after { transform: scaleX(1); background: var(--hrm-tape); }
+
+        /* Focus rings — matches Odooui */
+        .hrm-scope a:focus-visible,
+        .hrm-scope button:focus-visible,
+        .hrm-scope [tabindex]:focus-visible {
+          outline: 2px solid var(--hrm-signal);
+          outline-offset: 3px;
+        }
+
         .hrm-toggle {
           display: flex;
           gap: 4px;
@@ -1088,6 +1436,7 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
           color: var(--hrm-tape);
           cursor: pointer;
           font-family: inherit;
+          transition: color 0.15s;
         }
         .hrm-toggle button.active { background: var(--hrm-signal); color: #fff; }
         .hrm-grid {
@@ -1095,76 +1444,124 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
           grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
           gap: 14px;
         }
+
+        /* Section heading — Odooui uppercase mono accent style */
+        .hrm-section-label {
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 11px;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: var(--hrm-tape);
+          margin-bottom: 16px;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .hrm-section-label::after {
+          content: '';
+          flex: 1;
+          height: 1px;
+          background: var(--hrm-line);
+        }
       `}</style>
 
-      <div
-        style={{
-          background: "var(--hrm-ink)",
-          minHeight: "calc(100vh - 32px)",
+      <TopNav
+        role={role}
+        avatarOpen={avatarOpen}
+        setAvatarOpen={setAvatarOpen}
+        onMyProfile={() => {
+          if (role === "employee") {
+            loadMyProfile();
+          } else {
+            openProfile(currentUser.id);
+          }
         }}
-      >
-        <TopNav
-          role={role}
-          avatarOpen={avatarOpen}
-          setAvatarOpen={setAvatarOpen}
-          onMyProfile={() => openProfile(currentUser.id)}
-          currentUser={currentUser}
-          checkedIn={checkedIn}
-          onBack={onBack}
-          onNavigate={onNavigate}
-          onLogout={onLogout}
-        />
+        onChangePassword={() => setChangePassOpen(true)}
+        currentUser={currentUser}
+        checkedIn={checkedIn}
+        onBack={onBack}
+        onNavigate={onNavigate}
+        onLogout={onLogout}
+      />
 
-        <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 24px" }}>
-          <CheckInWidget checkedIn={checkedIn} onToggle={handleCheckToggle} loading={checkLoading} />
+      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 24px" }}>
+        <CheckInWidget checkedIn={checkedIn} onToggle={handleCheckToggle} loading={checkLoading} />
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Employees</h2>
-            {role === "admin" && (
+        {role === "employee" ? (
+          /* Employee Direct Profile View */
+          loadingMyProfile ? (
+            <div style={{ color: "var(--hrm-tape)", fontSize: 13, padding: 20 }}>Loading your profile…</div>
+          ) : (
+            <EmployeeSelfProfileView
+              profile={myProfileData || currentUser}
+              onRefresh={async () => {
+                await loadMyProfile();
+                await refreshCurrentUser();
+              }}
+            />
+          )
+        ) : (
+          /* Admin Employees Directory View */
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
+              <div className="hrm-section-label" style={{ margin: 0, flex: 1 }}>Employees</div>
               <button
                 onClick={() => setNewEmpOpen(true)}
                 style={{
                   background: "var(--hrm-signal)",
                   color: "#fff",
                   border: "none",
-                  borderRadius: 8,
+                  borderRadius: 7,
                   padding: "8px 16px",
                   fontWeight: 600,
-                  fontSize: 13,
+                  fontSize: 12,
                   cursor: "pointer",
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  letterSpacing: "0.04em",
+                  transition: "background 0.15s",
                 }}
+                onMouseEnter={(e) => e.currentTarget.style.background = "#c93338"}
+                onMouseLeave={(e) => e.currentTarget.style.background = "var(--hrm-signal)"}
               >
                 + New Employee
               </button>
-            )}
-          </div>
+            </div>
 
-          {loadingEmployees ? (
-            <div style={{ color: "var(--hrm-tape)", fontSize: 13, padding: 20 }}>Loading employees…</div>
-          ) : fetchError ? (
-            <div style={{ background: "rgba(229,72,77,0.12)", border: "1px solid rgba(229,72,77,0.3)", borderRadius: 10, padding: 18, color: "var(--hrm-paper)", fontSize: 13 }}>
-              <p style={{ margin: "0 0 10px", fontWeight: 600 }}>⚠️ {fetchError}</p>
-              <p style={{ margin: "0 0 12px", color: "var(--hrm-tape)", fontSize: 12 }}>Your session may have expired or belongs to a previous database instance.</p>
-              <button
-                onClick={onLogout}
-                style={{ background: "var(--hrm-signal)", color: "#fff", border: "none", borderRadius: 6, padding: "7px 14px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}
-              >
-                Log In Again →
-              </button>
-            </div>
-          ) : employees.length === 0 ? (
-            <div style={{ color: "var(--hrm-tape)", fontSize: 13, padding: 20 }}>No employees found. {role === "admin" && "Click \"+ New Employee\" to add one."}</div>
-          ) : (
-            <div className="hrm-grid">
-              {employees.map((emp) => (
-                <EmployeeCard key={emp.id} emp={emp} onClick={() => openProfile(emp.id)} />
-              ))}
-            </div>
-          )}
-        </div>
+            {loadingEmployees ? (
+              <div style={{ color: "var(--hrm-tape)", fontSize: 13, padding: 20 }}>Loading employees…</div>
+            ) : fetchError ? (
+              <div style={{ background: "rgba(229,72,77,0.12)", border: "1px solid rgba(229,72,77,0.3)", borderRadius: 10, padding: 18, color: "var(--hrm-paper)", fontSize: 13, marginBottom: 20 }}>
+                <p style={{ margin: "0 0 10px", fontWeight: 600 }}>⚠️ {fetchError}</p>
+                <p style={{ margin: "0 0 12px", color: "var(--hrm-tape)", fontSize: 12 }}>You can retry loading this page or sign in to continue.</p>
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button
+                    onClick={fetchAdminEmployees}
+                    style={{ background: "var(--hrm-ink-3)", color: "var(--hrm-paper)", border: "1px solid var(--hrm-line)", borderRadius: 6, padding: "7px 14px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}
+                  >
+                    🔄 Try Again
+                  </button>
+                  <button
+                    onClick={() => (onOpenLogin ? onOpenLogin() : onLogout?.(true))}
+                    style={{ background: "var(--hrm-signal)", color: "#fff", border: "none", borderRadius: 6, padding: "7px 14px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}
+                  >
+                    🔑 Sign In
+                  </button>
+                </div>
+              </div>
+            ) : employees.length === 0 ? (
+              <div style={{ color: "var(--hrm-tape)", fontSize: 13, padding: 20 }}>No employees found. Click "+ New Employee" to add one.</div>
+            ) : (
+              <div className="hrm-grid">
+                {employees.map((emp) => (
+                  <EmployeeCard key={emp.id} emp={emp} onClick={() => openProfile(emp.id)} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </div>
 
-      {profileLoading && (
+        {profileLoading && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(18,18,20,0.72)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
           <div style={{ color: "var(--hrm-paper)", fontSize: 14 }}>Loading profile…</div>
         </div>
@@ -1189,6 +1586,8 @@ export default function EmployeeDashboard({ onBack, onNavigate, session, onLogou
           onCreated={refreshEmployees}
         />
       )}
+
+      <ChangePasswordModal open={changePassOpen} onClose={() => setChangePassOpen(false)} />
     </div>
   );
 }
