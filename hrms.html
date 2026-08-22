@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Human Resource Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F1EEE4;
+    --surface:#FFFFFF;
+    --ink:#23281F;
+    --ink-soft:#5B6152;
+    --line:#DCD7C4;
+    --forest:#3F5A3D;
+    --forest-dark:#2C4029;
+    --forest-pale:#E4EADD;
+    --gold:#B8863B;
+    --gold-pale:#F3E6CD;
+    --rust:#A6503A;
+    --rust-pale:#F1DED7;
+    --radius:10px;
+    --shadow: 0 1px 2px rgba(35,40,31,0.06), 0 6px 20px rgba(35,40,31,0.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  button{ font-family:inherit; cursor:pointer; }
+  input, select, textarea{ font-family:inherit; }
+  a{ color:inherit; }
+  :focus-visible{ outline:2px solid var(--forest); outline-offset:2px; }
+
+  /* ---------- perforated divider (signature motif) ---------- */
+  .punch-line{
+    height:1px;
+    background-image: linear-gradient(to right, var(--line) 60%, transparent 0%);
+    background-size: 10px 1px;
+    background-repeat: repeat-x;
+    width:100%;
+  }
+  .punch-edge{
+    position:relative;
+  }
+  .punch-edge::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:0; height:1px;
+    background-image: radial-gradient(circle, var(--line) 1.2px, transparent 1.2px);
+    background-size: 10px 100%;
+    background-repeat: repeat-x;
+  }
+
+  /* ---------- hidden util ---------- */
+  .hidden{ display:none !important; }
+  .container{ max-width:1120px; margin:0 auto; padding:0 28px; }
+
+  /* ================= AUTH SCREEN ================= */
+  #auth-screen{
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:32px 20px;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(63,90,61,0.08) 1px, transparent 1px) 0 0/24px 24px,
+      var(--bg);
+  }
+  .auth-wrap{
+    width:100%; max-width:960px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:var(--shadow);
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    overflow:hidden;
+    min-height:560px;
+  }
+  .auth-brand{
+    background: linear-gradient(160deg, var(--forest) 0%, var(--forest-dark) 100%);
+    color:#F1EEE4;
+    padding:44px 40px;
+    display:flex; flex-direction:column; justify-content:space-between;
+    position:relative;
+  }
+  .auth-brand .mark{
+    width:44px; height:44px; border-radius:10px;
+    background:var(--gold);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces',serif; font-weight:600; font-size:20px; color:var(--forest-dark);
+  }
+  .auth-brand h1{ font-size:34px; margin-top:28px; line-height:1.15; color:#fff;}
+  .auth-brand p{ color:#D8DFCC; font-size:14.5px; line-height:1.6; margin-top:14px; max-width:320px;}
+  .id-sample{
+    margin-top:auto;
+    border-top:1px solid rgba(241,238,228,0.2);
+    padding-top:18px;
+  }
+  .id-sample .tag{ font-size:11px; text-transform:uppercase; letter-spacing:0.09em; color:#BFCBAE;}
+  .id-sample .val{ font-family:'IBM Plex Mono',monospace; font-size:20px; letter-spacing:0.03em; margin-top:6px; color:#F3E6CD;}
+
+  .auth-panel{ padding:44px 44px; display:flex; flex-direction:column; }
+  .auth-toggle{
+    display:flex; gap:4px; background:var(--forest-pale); border-radius:999px; padding:4px; margin-bottom:28px; width:max-content;
+  }
+  .auth-toggle button{
+    border:none; background:transparent; padding:8px 18px; border-radius:999px; font-size:13.5px; font-weight:600; color:var(--ink-soft);
+  }
+  .auth-toggle button.active{ background:var(--forest); color:#fff; }
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; letter-spacing:0.01em;}
+  .field input, .field select{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:#FBFAF6; color:var(--ink);
+  }
+  .field input:focus, .field select:focus{ border-color:var(--forest); background:#fff; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .btn-primary{
+    background:var(--forest); color:#fff; border:none; padding:12px 20px; border-radius:8px; font-weight:600; font-size:14.5px;
+    transition:background .15s;
+  }
+  .btn-primary:hover{ background:var(--forest-dark); }
+  .btn-ghost{
+    background:transparent; border:1px solid var(--line); color:var(--ink); padding:10px 16px; border-radius:8px; font-weight:600; font-size:13.5px;
+  }
+  .btn-ghost:hover{ border-color:var(--forest); }
+  .switch-line{ text-align:center; margin-top:16px; font-size:13px; color:var(--ink-soft); }
+  .switch-line button{ background:none; border:none; color:var(--forest); font-weight:600; text-decoration:underline; padding:0; }
+  .form-note{ font-size:12px; color:var(--ink-soft); margin-top:4px; line-height:1.5; }
+
+  /* ================= APP SHELL ================= */
+  #app{ min-height:100vh; }
+  header.topnav{
+    background:var(--surface);
+    position:sticky; top:0; z-index:30;
+  }
+  .topnav-inner{
+    display:flex; align-items:center; gap:6px; padding:14px 28px; max-width:1120px; margin:0 auto;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; margin-right:18px; }
+  .brand .mark{ width:30px; height:30px; border-radius:8px; background:var(--forest); color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:600; font-size:15px;}
+  .brand span{ font-family:'Fraunces',serif; font-weight:600; font-size:17px;}
+  .navtabs{ display:flex; gap:2px; }
+  .navtabs button{
+    border:none; background:transparent; padding:9px 16px; border-radius:8px; font-size:13.5px; font-weight:600; color:var(--ink-soft);
+  }
+  .navtabs button.active{ background:var(--forest-pale); color:var(--forest-dark); }
+  .navtabs button:hover:not(.active){ color:var(--ink); }
+  .topnav-right{ margin-left:auto; display:flex; align-items:center; gap:14px; }
+  .role-pill{
+    font-size:11.5px; font-weight:600; padding:6px 10px; border-radius:999px; background:var(--gold-pale); color:#7A5A22; display:flex; align-items:center; gap:6px;
+  }
+  .role-pill select{ background:none; border:none; color:#7A5A22; font-weight:600; font-size:11.5px; }
+  .avatar-btn{
+    width:38px; height:38px; border-radius:50%; border:none; background:var(--forest); color:#fff; font-weight:600; font-size:14px; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .dot{ width:9px; height:9px; border-radius:50%; position:absolute; right:-1px; bottom:-1px; border:2px solid var(--surface); }
+  .dot.present{ background:var(--forest); }
+  .dot.leave{ background:var(--gold); }
+  .dot.absent{ background:var(--rust); }
+  .avatar-menu{
+    position:absolute; right:28px; top:60px; background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);
+    min-width:170px; padding:6px; z-index:40;
+  }
+  .avatar-menu button{
+    display:block; width:100%; text-align:left; background:none; border:none; padding:10px 12px; border-radius:8px; font-size:13.5px; font-weight:500; color:var(--ink);
+  }
+  .avatar-menu button:hover{ background:var(--forest-pale); }
+
+  main{ max-width:1120px; margin:0 auto; padding:32px 28px 80px; }
+  .page-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:6px; flex-wrap:wrap; gap:10px;}
+  .page-head h2{ font-size:26px; }
+  .page-sub{ color:var(--ink-soft); font-size:13.5px; margin-top:4px; }
+  .section-gap{ margin-top:28px; }
+
+  /* ---- check-in widget ---- */
+  .checkin-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 22px; display:flex; align-items:center; gap:18px; box-shadow:var(--shadow); margin-top:20px;
+  }
+  .checkin-card .time{ font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; }
+  .checkin-card .label{ font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.07em; }
+  .checkin-status{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
+  .checkin-status .dot{ position:static; border:none; width:10px; height:10px; }
+  .checkin-actions{ margin-left:auto; display:flex; gap:10px; }
+
+  /* ---- employee grid ---- */
+  .emp-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; margin-top:20px; }
+  .emp-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; cursor:pointer; position:relative; box-shadow:var(--shadow);
+    transition:transform .12s, border-color .12s;
+  }
+  .emp-card:hover{ transform:translateY(-2px); border-color:var(--forest); }
+  .emp-card .top{ display:flex; align-items:center; gap:12px; }
+  .emp-avatar{ width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:15px; position:relative; flex-shrink:0; }
+  .emp-name{ font-weight:600; font-size:14.5px; }
+  .emp-role{ font-size:12px; color:var(--ink-soft); margin-top:1px; }
+  .emp-meta{ margin-top:12px; font-size:12px; color:var(--ink-soft); }
+  .emp-id-badge{
+    margin-top:12px; font-family:'IBM Plex Mono',monospace; font-size:11px; display:inline-block; padding:3px 8px;
+    border:1px dashed var(--line); border-radius:6px; color:var(--ink-soft);
+  }
+
+  /* ---- tables ---- */
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  thead th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-soft); padding:10px 12px; border-bottom:1px solid var(--line); font-weight:600;}
+  tbody td{ padding:12px; border-bottom:1px solid var(--line); }
+  tbody tr:hover{ background:rgba(63,90,61,0.03); }
+  .table-card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow); margin-top:18px;}
+  .table-card-head{ display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap;}
+  .badge{ display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:999px; }
+  .badge.present{ background:var(--forest-pale); color:var(--forest-dark); }
+  .badge.leave{ background:var(--gold-pale); color:#7A5A22; }
+  .badge.absent{ background:var(--rust-pale); color:var(--rust); }
+  .badge.approved{ background:var(--forest-pale); color:var(--forest-dark); }
+  .badge.pending{ background:var(--gold-pale); color:#7A5A22; }
+  .badge.rejected{ background:var(--rust-pale); color:var(--rust); }
+  .icon-btn{ border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 10px; font-size:12px; font-weight:600; }
+  .icon-btn.approve{ color:var(--forest); border-color:var(--forest-pale); }
+  .icon-btn.approve:hover{ background:var(--forest-pale); }
+  .icon-btn.reject{ color:var(--rust); border-color:var(--rust-pale); }
+  .icon-btn.reject:hover{ background:var(--rust-pale); }
+
+  .tabs-inline{ display:flex; gap:4px; background:var(--forest-pale); padding:4px; border-radius:999px; width:max-content; }
+  .tabs-inline button{ border:none; background:transparent; padding:7px 16px; border-radius:999px; font-size:12.5px; font-weight:600; color:var(--ink-soft);}
+  .tabs-inline button.active{ background:var(--forest); color:#fff; }
+
+  .date-nav{ display:flex; align-items:center; gap:10px; margin-left:auto; }
+  .date-nav button{ border:1px solid var(--line); background:#fff; width:30px; height:30px; border-radius:7px; font-weight:600; }
+  .date-nav .cur{ font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; min-width:110px; text-align:center; }
+
+  /* ---- stat cards (time off) ---- */
+  .stat-row{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px; max-width:520px; }
+  .stat-card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:var(--shadow); }
+  .stat-card .n{ font-family:'Fraunces',serif; font-size:34px; font-weight:500; }
+  .stat-card .l{ font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+
+  /* ---- calendar ---- */
+  .cal{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:20px; box-shadow:var(--shadow); max-width:420px;}
+  .cal-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:600; font-size:14px;}
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; font-size:12px; }
+  .cal-grid .dow{ color:var(--ink-soft); font-weight:600; padding-bottom:4px; }
+  .cal-grid .day{ padding:7px 0; border-radius:7px; color:var(--ink); }
+  .cal-grid .day.off{ color:#c8c3b0; }
+  .cal-grid .day.marked{ background:var(--gold-pale); color:#7A5A22; font-weight:600; }
+  .cal-grid .day.today{ outline:1.5px solid var(--forest); }
+
+  /* ---- profile ---- */
+  .profile-grid{ display:grid; grid-template-columns: 260px 1fr; gap:22px; margin-top:20px; align-items:start; }
+  .profile-card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:var(--shadow); text-align:center; }
+  .profile-card .big-avatar{ width:76px; height:76px; border-radius:50%; margin:0 auto 12px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:26px; }
+  .profile-card h3{ font-size:17px; }
+  .profile-card .desig{ font-size:13px; color:var(--ink-soft); margin-top:2px; }
+  .profile-card .idb{ margin-top:14px; }
+  .profile-card .kv{ text-align:left; margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
+  .profile-card .kv div{ display:flex; justify-content:space-between; font-size:12.5px; padding:5px 0; color:var(--ink-soft); }
+  .profile-card .kv div b{ color:var(--ink); font-weight:600; }
+
+  .profile-main{ background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+  .profile-tabs{ display:flex; border-bottom:1px solid var(--line); padding:6px 10px; gap:2px; }
+  .profile-tabs button{ border:none; background:none; padding:10px 14px; font-weight:600; font-size:13px; color:var(--ink-soft); border-radius:8px; }
+  .profile-tabs button.active{ background:var(--forest-pale); color:var(--forest-dark); }
+  .profile-body{ padding:22px; }
+  .field-view{ margin-bottom:14px; }
+  .field-view label{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-soft); margin-bottom:5px; font-weight:600;}
+  .field-view input, .field-view textarea{ width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font-size:13.5px; background:#FBFAF6; }
+  .field-view input:disabled{ color:var(--ink); background:#F5F3EC; }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+  .salary-table{ margin-top:8px; }
+  .salary-table th, .salary-table td{ font-size:13px; }
+  .salary-total{ font-weight:700; }
+  .example-box{ background:var(--forest-pale); border-radius:10px; padding:14px 16px; font-size:12.5px; color:var(--forest-dark); margin-top:16px; line-height:1.6;}
+
+  /* ---- modal ---- */
+  .overlay{ position:fixed; inset:0; background:rgba(35,40,31,0.45); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px;}
+  .modal{ background:var(--surface); border-radius:14px; width:100%; max-width:460px; box-shadow:0 20px 60px rgba(0,0,0,0.25); }
+  .modal-head{ display:flex; justify-content:space-between; align-items:center; padding:18px 20px; border-bottom:1px solid var(--line); }
+  .modal-head h3{ font-size:17px; }
+  .modal-close{ border:none; background:none; font-size:18px; color:var(--ink-soft); }
+  .modal-body{ padding:20px; }
+  .modal-foot{ display:flex; justify-content:flex-end; gap:10px; padding:16px 20px; border-top:1px solid var(--line); }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:12px 20px; border-radius:10px; font-size:13.5px; font-weight:500; z-index:200; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-4px); }
+
+  @media (max-width:760px){
+    .auth-wrap{ grid-template-columns:1fr; }
+    .auth-brand{ display:none; }
+    .profile-grid{ grid-template-columns:1fr; }
+    .navtabs button{ padding:8px 10px; font-size:12.5px; }
+    .grid2{ grid-template-columns:1fr; }
+    .stat-row{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH SCREEN ================= -->
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-brand">
+      <div>
+        <div class="mark">L</div>
+        <h1>Ledger<br>HR</h1>
+        <p>One record for every hire — attendance, time off, and pay, kept in step.</p>
+      </div>
+      <div class="id-sample">
+        <div class="tag">Login ID is generated automatically</div>
+        <div class="val" id="id-sample-val">LD·PR·NA·2024·0003</div>
+      </div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-toggle">
+        <button id="tab-signin" class="active" onclick="showAuth('signin')">Sign in</button>
+        <button id="tab-signup" onclick="showAuth('signup')">Company sign up</button>
+      </div>
+
+      <form id="form-signin" onsubmit="return doSignIn(event)">
+        <div class="field">
+          <label>Login ID or email</label>
+          <input id="si-id" placeholder="e.g. LD·PR·NA·2024·0003" required>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="si-pass" type="password" placeholder="••••••••" required>
+        </div>
+        <button class="btn-primary" style="width:100%; margin-top:6px;">Sign in</button>
+        <p class="form-note">Demo: any Login ID / password combination signs you in. Try one of the sample IDs shown on the Employees page after you're in, or just press Sign in.</p>
+        <div class="switch-line">New company? <button type="button" onclick="showAuth('signup')">Set up your organization</button></div>
+      </form>
+
+      <form id="form-signup" class="hidden" onsubmit="return doSignUp(event)">
+        <div class="field">
+          <label>Company name</label>
+          <input id="su-company" placeholder="Acme Manufacturing" required>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Your name</label>
+            <input id="su-name" placeholder="Full name" required>
+          </div>
+          <div class="field">
+            <label>Work email</label>
+            <input id="su-email" type="email" placeholder="you@company.com" required>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Phone</label>
+            <input id="su-phone" placeholder="+91 90000 00000">
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input id="su-pass" type="password" placeholder="Set a password" required>
+          </div>
+        </div>
+        <button class="btn-primary" style="width:100%; margin-top:6px;">Create organization</button>
+        <p class="form-note">You're set up as the HR Admin. Individual employee accounts are created from inside the system — their Login ID and first password are generated automatically, so employees never self-register.</p>
+        <div class="switch-line">Already set up? <button type="button" onclick="showAuth('signin')">Sign in instead</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+  <header class="topnav punch-edge">
+    <div class="topnav-inner">
+      <div class="brand"><div class="mark">L</div><span>Ledger</span></div>
+      <nav class="navtabs">
+        <button data-page="employees" class="active" onclick="goPage('employees')">Employees</button>
+        <button data-page="attendance" onclick="goPage('attendance')">Attendance</button>
+        <button data-page="timeoff" onclick="goPage('timeoff')">Time Off</button>
+      </nav>
+      <div class="topnav-right">
+        <div class="role-pill">Viewing as
+          <select id="role-select" onchange="switchRole(this.value)">
+            <option value="admin">HR Admin</option>
+            <option value="employee">Employee</option>
+          </select>
+        </div>
+        <button class="avatar-btn" id="avatar-btn" onclick="toggleAvatarMenu()">
+          <span id="avatar-initials">AM</span>
+          <span class="dot present" id="avatar-dot"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div id="avatar-menu" class="avatar-menu hidden">
+    <button onclick="openMyProfile()">My Profile</button>
+    <button onclick="logOut()">Log out</button>
+  </div>
+
+  <main>
+    <!-- ---------------- EMPLOYEES PAGE ---------------- -->
+    <section id="page-employees">
+      <div class="page-head">
+        <div>
+          <h2>Employees</h2>
+          <p class="page-sub" id="emp-sub">Every card is a person — open one to view or edit their record.</p>
+        </div>
+      </div>
+
+      <div class="checkin-card" id="checkin-widget">
+        <div>
+          <div class="label">Right now</div>
+          <div class="time" id="clock">--:--:--</div>
+        </div>
+        <div class="punch-line" style="width:1px; height:32px; background-image:none; background:var(--line);"></div>
+        <div class="checkin-status">
+          <span class="dot present" id="mystatus-dot"></span>
+          <span id="mystatus-text">Checked out</span>
+        </div>
+        <div class="checkin-actions">
+          <button class="btn-ghost" id="btn-checkin" onclick="doCheckIn()">Check in →</button>
+          <button class="btn-ghost hidden" id="btn-checkout" onclick="doCheckOut()">Check out →</button>
+        </div>
+      </div>
+
+      <div class="emp-grid" id="emp-grid"></div>
+    </section>
+
+    <!-- ---------------- ATTENDANCE PAGE ---------------- -->
+    <section id="page-attendance" class="hidden">
+      <div class="page-head">
+        <div>
+          <h2>Attendance</h2>
+          <p class="page-sub" id="att-sub"></p>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-card-head">
+          <strong style="font-size:13px;">Day view</strong>
+          <div class="date-nav">
+            <button onclick="shiftDate(-1)">‹</button>
+            <span class="cur" id="att-date-label"></span>
+            <button onclick="shiftDate(1)">›</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="att-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------- TIME OFF PAGE ---------------- -->
+    <section id="page-timeoff" class="hidden">
+      <div class="page-head">
+        <div>
+          <h2>Time off</h2>
+          <p class="page-sub" id="to-sub"></p>
+        </div>
+        <button class="btn-primary hidden" id="btn-new-request" onclick="openTimeOffModal()">New request</button>
+      </div>
+
+      <!-- Employee view: stat cards + calendar -->
+      <div id="to-employee-view" class="hidden">
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="n" id="stat-paid">24</div>
+            <div class="l">Paid time off days available</div>
+          </div>
+          <div class="stat-card">
+            <div class="n" id="stat-sick">7</div>
+            <div class="l">Sick time off days available</div>
+          </div>
+        </div>
+        <div class="cal" id="cal"></div>
+        <div class="table-card">
+          <div class="table-card-head"><strong style="font-size:13px;">Your requests</strong></div>
+          <table><thead><tr><th>Type</th><th>Start</th><th>End</th><th>Days</th><th>Status</th></tr></thead>
+          <tbody id="my-to-rows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- Admin view: tabs + table -->
+      <div id="to-admin-view" class="hidden">
+        <div class="tabs-inline" id="to-admin-tabs">
+          <button class="active" data-t="paid" onclick="setToAdminTab('paid')">Paid time off</button>
+          <button data-t="sick" onclick="setToAdminTab('sick')">Sick time off</button>
+          <button data-t="unpaid" onclick="setToAdminTab('unpaid')">Unpaid leave</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr><th>Employee</th><th>Start date</th><th>End date</th><th>Days</th><th>Status</th><th></th></tr></thead>
+            <tbody id="admin-to-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------- PROFILE PAGE ---------------- -->
+    <section id="page-profile" class="hidden">
+      <div class="page-head">
+        <div>
+          <h2 id="profile-heading">Profile</h2>
+          <p class="page-sub" id="profile-sub"></p>
+        </div>
+        <button class="btn-ghost" onclick="goPage('employees')">← Back to employees</button>
+      </div>
+
+      <div class="profile-grid">
+        <div class="profile-card">
+          <div class="big-avatar" id="pf-avatar">AM</div>
+          <h3 id="pf-name">—</h3>
+          <div class="desig" id="pf-desig">—</div>
+          <div class="idb"><span class="emp-id-badge" id="pf-id">—</span></div>
+          <div class="kv" id="pf-kv"></div>
+        </div>
+
+        <div class="profile-main">
+          <div class="profile-tabs" id="profile-tabs"></div>
+          <div class="profile-body" id="profile-body"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ---------------- TIME OFF REQUEST MODAL ---------------- -->
+<div class="overlay hidden" id="to-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Time off request</h3>
+      <button class="modal-close" onclick="closeTimeOffModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Employee</label>
+        <input id="tom-employee" disabled>
+      </div>
+      <div class="field">
+        <label>Time off type</label>
+        <select id="tom-type" onchange="updateModalAttachment()">
+          <option>Paid time off</option>
+          <option>Sick leave</option>
+          <option>Unpaid leave</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>From</label>
+          <input id="tom-start" type="date">
+        </div>
+        <div class="field">
+          <label>To</label>
+          <input id="tom-end" type="date">
+        </div>
+      </div>
+      <div class="field">
+        <label>Allocation (days)</label>
+        <input id="tom-days" type="number" min="1" value="1" disabled>
+      </div>
+      <div class="field hidden" id="tom-attach-field">
+        <label>Attachment — sick leave certificate</label>
+        <input id="tom-attach" type="file">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeTimeOffModal()">Cancel</button>
+      <button class="btn-primary" onclick="submitTimeOff()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================================================================
+   MOCK DATA
+   ================================================================== */
+const AVATAR_COLORS = ['#3F5A3D','#B8863B','#5B6152','#A6503A','#2C4029','#7A5A22'];
+
+function colorFor(seed){
+  let h=0; for(const c of seed) h = (h*31 + c.charCodeAt(0))>>>0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function initials(name){ return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+
+function genId(company, name, year, serial){
+  const [first,last] = name.split(' ');
+  const cc = company.slice(0,2).toUpperCase();
+  const nn = (first.slice(0,2)+last.slice(0,2)).toUpperCase();
+  return `${cc}·${nn}·${year}·${String(serial).padStart(4,'0')}`;
+}
+
+const COMPANY = "Ledger Foods Pvt Ltd";
+
+let EMPLOYEES = [
+  {
+    key:'arjun', name:'Arjun Mehta', designation:'Frontend Engineer', department:'Engineering',
+    email:'arjun.mehta@ledger.co', phone:'+91 98450 11223', doj:'12 Feb 2023', status:'present',
+    id:genId(COMPANY,'Arjun Mehta',2023,3),
+    about:'Builds the interfaces people use every day. Enjoys long-distance running and building small mechanical keyboards on weekends.',
+    skills:['React','TypeScript','CSS','Accessibility'],
+    interests:['Running','Keyboards','Sketching'],
+    salary:{ monthWage:75000, yearlyWage:900000, basicPct:50, hraPctOfBasic:50, specialPctOfBasic:20, transportFixed:2400, foodFixed:2200, pfPct:12, taxFixed:1800 }
+  },
+  {
+    key:'priya', name:'Priya Nair', designation:'HR Officer', department:'People Ops',
+    email:'priya.nair@ledger.co', phone:'+91 98220 44110', doj:'03 Jun 2021', status:'present',
+    id:genId(COMPANY,'Priya Nair',2021,1),
+    about:'Runs hiring, onboarding, and payroll operations for the company. Previously worked in operations at a logistics startup.',
+    skills:['Payroll','Recruiting','Policy design'],
+    interests:['Pottery','Trail hiking'],
+    salary:{ monthWage:82000, yearlyWage:984000, basicPct:50, hraPctOfBasic:50, specialPctOfBasic:20, transportFixed:2400, foodFixed:2200, pfPct:12, taxFixed:2100 },
+    role:'admin'
+  },
+  {
+    key:'divya', name:'Divya Rao', designation:'Backend Engineer', department:'Engineering',
+    email:'divya.rao@ledger.co', phone:'+91 90080 33221', doj:'21 Sep 2022', status:'leave',
+    id:genId(COMPANY,'Divya Rao',2022,7),
+    about:'Owns the payments and dispatch services. Mentors new graduate hires on the engineering team.',
+    skills:['Python','FastAPI','PostgreSQL'],
+    interests:['Chess','Cooking'],
+    salary:{ monthWage:78000, yearlyWage:936000, basicPct:50, hraPctOfBasic:50, specialPctOfBasic:20, transportFixed:2400, foodFixed:2200, pfPct:12, taxFixed:1900 }
+  },
+  {
+    key:'kabir', name:'Kabir Singh', designation:'Sales Associate', department:'Sales',
+    email:'kabir.singh@ledger.co', phone:'+91 99530 88112', doj:'14 Jan 2024', status:'absent',
+    id:genId(COMPANY,'Kabir Singh',2024,12),
+    about:'Manages accounts across the western region and coordinates with the warehouse team on delivery schedules.',
+    skills:['Negotiation','CRM','Forecasting'],
+    interests:['Cricket','Photography'],
+    salary:{ monthWage:52000, yearlyWage:624000, basicPct:50, hraPctOfBasic:50, specialPctOfBasic:15, transportFixed:2000, foodFixed:2000, pfPct:12, taxFixed:900 }
+  },
+  {
+    key:'meera', name:'Meera Iyer', designation:'Product Designer', department:'Design',
+    email:'meera.iyer@ledger.co', phone:'+91 98765 22110', doj:'02 Nov 2023', status:'present',
+    id:genId(COMPANY,'Meera Iyer',2023,9),
+    about:'Designs the day-to-day tools employees rely on. Draws inspiration from print typography and stationery design.',
+    skills:['Figma','Typography','Prototyping'],
+    interests:['Letterpress printing','Ceramics'],
+    salary:{ monthWage:70000, yearlyWage:840000, basicPct:50, hraPctOfBasic:50, specialPctOfBasic:18, transportFixed:2200, foodFixed:2100, pfPct:12, taxFixed:1600 }
+  },
+  {
+    key:'rohan', name:'Rohan Verma', designation:'Warehouse Supervisor', department:'Operations',
+    email:'rohan.verma@ledger.co', phone:'+91 90192 77401', doj:'18 Aug 2020', status:'present',
+    id:genId(COMPANY,'Rohan Verma',2020,4),
+    about:'Keeps the loading dock running on time and safely. Trains new floor staff on equipment handling.',
+    skills:['Logistics','Safety audits','Inventory'],
+    interests:['Carpentry','Football'],
+    salary:{ monthWage:48000, yearlyWage:576000, basicPct:50, hraPctOfBasic:50, specialPctOfBasic:15, transportFixed:2000, foodFixed:2000, pfPct:12, taxFixed:700 }
+  },
+];
+
+// Attendance ledger: keyed by employee key -> array of {date, checkIn, checkOut}
+let ATTENDANCE = {};
+(function seedAttendance(){
+  const today = new Date();
+  EMPLOYEES.forEach(emp=>{
+    ATTENDANCE[emp.key] = [];
+    for(let i=6;i>=1;i--){
+      const d = new Date(today); d.setDate(d.getDate()-i);
+      const skip = emp.status==='absent' && i===2;
+      if(skip) continue;
+      ATTENDANCE[emp.key].push({
+        date: d.toISOString().slice(0,10),
+        checkIn: '09:'+String(45+ (i%2)*10).padStart(2,'0'),
+        checkOut: '18:'+String(10+(i%3)*5).padStart(2,'0'),
+      });
+    }
+  });
+})();
+
+// Time off requests
+let TIMEOFF = [
+  { id:1, empKey:'arjun', type:'Paid time off', start:'2026-08-26', end:'2026-08-27', days:2, status:'pending' },
+  { id:2, empKey:'divya', type:'Sick leave', start:'2026-08-20', end:'2026-08-21', days:2, status:'approved' },
+  { id:3, empKey:'kabir', type:'Unpaid leave', start:'2026-08-18', end:'2026-08-18', days:1, status:'rejected' },
+  { id:4, empKey:'meera', type:'Paid time off', start:'2026-09-02', end:'2026-09-03', days:2, status:'pending' },
+];
+let toSeq = 5;
+let TO_BALANCE = {}; // per employee {paid, sick}
+EMPLOYEES.forEach(e=> TO_BALANCE[e.key] = {paid:24, sick:7});
+
+/* ==================================================================
+   STATE
+   ================================================================== */
+let currentUserKey = 'arjun';   // the logged-in employee
+let viewRole = 'admin';         // 'admin' or 'employee' — demo switch
+let attDate = new Date();
+let toAdminTab = 'paid';
+let currentProfileKey = null;
+let profileTab = 'private';
+
+function currentUser(){ return EMPLOYEES.find(e=>e.key===currentUserKey); }
+function fmtDate(d){ return d.toISOString().slice(0,10); }
+function fmtDateLabel(d){ return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+
+/* ==================================================================
+   AUTH
+   ================================================================== */
+function showAuth(which){
+  document.getElementById('tab-signin').classList.toggle('active', which==='signin');
+  document.getElementById('tab-signup').classList.toggle('active', which==='signup');
+  document.getElementById('form-signin').classList.toggle('hidden', which!=='signin');
+  document.getElementById('form-signup').classList.toggle('hidden', which!=='signup');
+}
+
+function doSignIn(e){
+  e.preventDefault();
+  enterApp();
+  return false;
+}
+
+function doSignUp(e){
+  e.preventDefault();
+  const name = document.getElementById('su-name').value.trim() || 'New Admin';
+  const company = document.getElementById('su-company').value.trim() || COMPANY;
+  const newId = genId(company, name, new Date().getFullYear(), EMPLOYEES.length+1);
+  showToast(`Organization created. Your Login ID is ${newId} — the system generated your first password too.`);
+  showAuth('signin');
+  document.getElementById('si-id').value = newId;
+  return false;
+}
+
+function enterApp(){
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  viewRole = 'admin';
+  document.getElementById('role-select').value = 'admin';
+  goPage('employees');
+  renderAvatar();
+  startClock();
+}
+
+function logOut(){
+  document.getElementById('avatar-menu').classList.add('hidden');
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  showAuth('signin');
+}
+
+function switchRole(v){
+  viewRole = v;
+  goPage(document.querySelector('.navtabs button.active').dataset.page);
+}
+
+function toggleAvatarMenu(){
+  document.getElementById('avatar-menu').classList.toggle('hidden');
+}
+document.addEventListener('click', (e)=>{
+  const menu = document.getElementById('avatar-menu');
+  const btn = document.getElementById('avatar-btn');
+  if(!menu.contains(e.target) && !btn.contains(e.target)) menu.classList.add('hidden');
+});
+
+function renderAvatar(){
+  const u = currentUser();
+  document.getElementById('avatar-initials').textContent = initials(u.name);
+  document.getElementById('avatar-btn').style.background = colorFor(u.key);
+  document.getElementById('avatar-dot').className = 'dot ' + u.status;
+}
+
+/* ==================================================================
+   NAV / PAGE ROUTER
+   ================================================================== */
+function goPage(page){
+  document.querySelectorAll('.navtabs button').forEach(b=> b.classList.toggle('active', b.dataset.page===page));
+  ['employees','attendance','timeoff','profile'].forEach(p=>{
+    document.getElementById('page-'+p).classList.toggle('hidden', p!==page);
+  });
+  document.getElementById('avatar-menu').classList.add('hidden');
+  if(page==='employees') renderEmployees();
+  if(page==='attendance') renderAttendance();
+  if(page==='timeoff') renderTimeOff();
+}
+
+/* ==================================================================
+   EMPLOYEES PAGE
+   ================================================================== */
+function renderEmployees(){
+  document.getElementById('emp-sub').textContent = viewRole==='admin'
+    ? 'Every card is a person — open one to view or edit their record.'
+    : 'Your team, at a glance.';
+  const grid = document.getElementById('emp-grid');
+  grid.innerHTML = '';
+  EMPLOYEES.forEach(emp=>{
+    const card = document.createElement('div');
+    card.className='emp-card';
+    card.onclick = ()=> openProfile(emp.key);
+    card.innerHTML = `
+      <div class="top">
+        <div class="emp-avatar" style="background:${colorFor(emp.key)}">
+          ${initials(emp.name)}
+          <span class="dot ${emp.status}"></span>
+        </div>
+        <div>
+          <div class="emp-name">${emp.name}</div>
+          <div class="emp-role">${emp.designation}</div>
+        </div>
+      </div>
+      <div class="emp-meta">${emp.department} · Joined ${emp.doj}</div>
+      <div class="emp-id-badge">${emp.id}</div>
+    `;
+    grid.appendChild(card);
+  });
+  renderCheckinWidget();
+}
+
+function renderCheckinWidget(){
+  const u = currentUser();
+  const checkedIn = todayCheckedIn(u.key);
+  document.getElementById('btn-checkin').classList.toggle('hidden', !!checkedIn);
+  document.getElementById('btn-checkout').classList.toggle('hidden', !checkedIn);
+  document.getElementById('mystatus-dot').className = 'dot ' + (checkedIn ? 'present':'leave');
+  document.getElementById('mystatus-text').textContent = checkedIn ? `Checked in at ${checkedIn.checkIn}` : 'Checked out';
+}
+function todayCheckedIn(key){
+  const t = fmtDate(new Date());
+  return ATTENDANCE[key].find(r=>r.date===t);
+}
+function startClock(){
+  const el = document.getElementById('clock');
+  function tick(){ el.textContent = new Date().toLocaleTimeString('en-GB'); }
+  tick(); setInterval(tick,1000);
+}
+function doCheckIn(){
+  const u = currentUser();
+  const t = fmtDate(new Date());
+  ATTENDANCE[u.key].push({date:t, checkIn:new Date().toTimeString().slice(0,5), checkOut:null});
+  u.status='present';
+  renderCheckinWidget(); renderAvatar(); showToast('Checked in. Status dot is now green.');
+}
+function doCheckOut(){
+  const u = currentUser();
+  const rec = todayCheckedIn(u.key);
+  if(rec) rec.checkOut = new Date().toTimeString().slice(0,5);
+  renderCheckinWidget(); showToast('Checked out for today.');
+}
+
+/* ==================================================================
+   ATTENDANCE PAGE
+   ================================================================== */
+function shiftDate(delta){
+  attDate.setDate(attDate.getDate()+delta);
+  renderAttendance();
+}
+function renderAttendance(){
+  document.getElementById('att-date-label').textContent = fmtDateLabel(attDate);
+  const dateStr = fmtDate(attDate);
+  const thead = document.querySelector('#att-table thead');
+  const tbody = document.querySelector('#att-table tbody');
+
+  if(viewRole==='admin'){
+    document.getElementById('att-sub').textContent = 'Every employee\'s attendance for the selected day.';
+    thead.innerHTML = '<tr><th>Employee</th><th>Check in</th><th>Check out</th><th>Work hours</th><th>Extra hours</th></tr>';
+    tbody.innerHTML = EMPLOYEES.map(emp=>{
+      const rec = (ATTENDANCE[emp.key]||[]).find(r=>r.date===dateStr);
+      return rowHtml(emp.name, rec);
+    }).join('') || `<tr><td colspan="5" style="color:var(--ink-soft)">No records for this day.</td></tr>`;
+  } else {
+    document.getElementById('att-sub').textContent = 'Your own check-in and check-out history.';
+    thead.innerHTML = '<tr><th>Date</th><th>Check in</th><th>Check out</th><th>Work hours</th><th>Extra hours</th></tr>';
+    const recs = (ATTENDANCE[currentUserKey]||[]).slice().reverse();
+    tbody.innerHTML = recs.map(r=> rowHtml(fmtDateLabel(new Date(r.date)), r)).join('') || `<tr><td colspan="5" style="color:var(--ink-soft)">No attendance recorded yet.</td></tr>`;
+  }
+}
+function rowHtml(label, rec){
+  if(!rec) return `<tr><td>${label}</td><td colspan="4" style="color:var(--ink-soft)">Absent</td></tr>`;
+  const {hrs, extra} = workHours(rec.checkIn, rec.checkOut);
+  return `<tr><td>${label}</td><td class="mono">${rec.checkIn}</td><td class="mono">${rec.checkOut||'—'}</td><td class="mono">${hrs}</td><td class="mono">${extra}</td></tr>`;
+}
+function workHours(inT, outT){
+  if(!outT) return {hrs:'—', extra:'—'};
+  const [ih,im]=inT.split(':').map(Number), [oh,om]=outT.split(':').map(Number);
+  let mins = (oh*60+om)-(ih*60+im);
+  let hrs = mins/60;
+  const base = 8;
+  const extra = Math.max(0, hrs-base);
+  return {hrs: hrs.toFixed(2)+'h', extra: extra>0? extra.toFixed(2)+'h' : '0h'};
+}
+
+/* ==================================================================
+   TIME OFF PAGE
+   ================================================================== */
+function renderTimeOff(){
+  document.getElementById('btn-new-request').classList.toggle('hidden', viewRole!=='employee');
+  document.getElementById('to-employee-view').classList.toggle('hidden', viewRole!=='employee');
+  document.getElementById('to-admin-view').classList.toggle('hidden', viewRole!=='admin');
+
+  if(viewRole==='employee'){
+    document.getElementById('to-sub').textContent = 'You can view and request your own time off.';
+    const bal = TO_BALANCE[currentUserKey];
+    document.getElementById('stat-paid').textContent = bal.paid;
+    document.getElementById('stat-sick').textContent = bal.sick;
+    renderCalendar();
+    const rows = TIMEOFF.filter(r=>r.empKey===currentUserKey);
+    document.getElementById('my-to-rows').innerHTML = rows.map(r=>`
+      <tr><td>${r.type}</td><td class="mono">${r.start}</td><td class="mono">${r.end}</td><td>${r.days}</td>
+      <td><span class="badge ${r.status}">${r.status}</span></td></tr>
+    `).join('') || `<tr><td colspan="5" style="color:var(--ink-soft)">No requests yet.</td></tr>`;
+  } else {
+    document.getElementById('to-sub').textContent = 'Approve or reject time off for every employee.';
+    renderAdminToRows();
+  }
+}
+function setToAdminTab(t){
+  toAdminTab = t;
+  document.querySelectorAll('#to-admin-tabs button').forEach(b=> b.classList.toggle('active', b.dataset.t===t));
+  renderAdminToRows();
+}
+function typeMatchesTab(type){
+  if(toAdminTab==='paid') return type==='Paid time off';
+  if(toAdminTab==='sick') return type==='Sick leave';
+  return type==='Unpaid leave';
+}
+function renderAdminToRows(){
+  const rows = TIMEOFF.filter(r=> typeMatchesTab(r.type));
+  document.getElementById('admin-to-rows').innerHTML = rows.map(r=>{
+    const emp = EMPLOYEES.find(e=>e.key===r.empKey);
+    const actions = r.status==='pending'
+      ? `<button class="icon-btn approve" onclick="decideTimeOff(${r.id},'approved')">Approve</button>
+         <button class="icon-btn reject" onclick="decideTimeOff(${r.id},'rejected')">Reject</button>`
+      : '';
+    return `<tr><td>${emp.name}</td><td class="mono">${r.start}</td><td class="mono">${r.end}</td><td>${r.days}</td>
+      <td><span class="badge ${r.status}">${r.status}</span></td><td style="display:flex; gap:6px;">${actions}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" style="color:var(--ink-soft)">No requests in this category.</td></tr>`;
+}
+function decideTimeOff(id, status){
+  const req = TIMEOFF.find(r=>r.id===id);
+  req.status = status;
+  if(status==='rejected'){
+    const bal = TO_BALANCE[req.empKey];
+    if(req.type==='Paid time off') bal.paid += req.days;
+    if(req.type==='Sick leave') bal.sick += req.days;
+  }
+  renderAdminToRows();
+  showToast(`Request ${status}.`);
+}
+
+function renderCalendar(){
+  const cal = document.getElementById('cal');
+  const now = new Date();
+  const year=now.getFullYear(), month=now.getMonth();
+  const first = new Date(year,month,1);
+  const startDow = first.getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  const markedDates = new Set(
+    TIMEOFF.filter(r=>r.empKey===currentUserKey && r.status!=='rejected')
+      .flatMap(r=> datesBetween(r.start,r.end))
+  );
+  let html = `<div class="cal-head"><span>${first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</span></div><div class="cal-grid">`;
+  ['S','M','T','W','T','F','S'].forEach(d=> html+=`<div class="dow">${d}</div>`);
+  for(let i=0;i<startDow;i++) html += `<div class="day off"></div>`;
+  for(let d=1; d<=daysInMonth; d++){
+    const ds = fmtDate(new Date(year,month,d));
+    const isToday = ds===fmtDate(now);
+    const marked = markedDates.has(ds);
+    html += `<div class="day ${marked?'marked':''} ${isToday?'today':''}">${d}</div>`;
+  }
+  html += `</div>`;
+  cal.innerHTML = html;
+}
+function datesBetween(a,b){
+  const out=[]; let cur=new Date(a); const end=new Date(b);
+  while(cur<=end){ out.push(fmtDate(cur)); cur.setDate(cur.getDate()+1); }
+  return out;
+}
+
+/* ---- time off modal ---- */
+function openTimeOffModal(){
+  document.getElementById('tom-employee').value = currentUser().name;
+  document.getElementById('tom-type').value = 'Paid time off';
+  document.getElementById('tom-start').value = fmtDate(new Date());
+  document.getElementById('tom-end').value = fmtDate(new Date());
+  updateModalAttachment();
+  document.getElementById('to-modal').classList.remove('hidden');
+}
+function closeTimeOffModal(){ document.getElementById('to-modal').classList.add('hidden'); }
+function updateModalAttachment(){
+  const isSick = document.getElementById('tom-type').value==='Sick leave';
+  document.getElementById('tom-attach-field').classList.toggle('hidden', !isSick);
+}
+function submitTimeOff(){
+  const type = document.getElementById('tom-type').value;
+  const start = document.getElementById('tom-start').value;
+  const end = document.getElementById('tom-end').value;
+  if(!start || !end){ showToast('Pick a start and end date.'); return; }
+  const days = datesBetween(start,end).length;
+  TIMEOFF.push({ id:toSeq++, empKey:currentUserKey, type, start, end, days, status:'pending' });
+  closeTimeOffModal();
+  renderTimeOff();
+  showToast('Request submitted for approval.');
+}
+
+/* ==================================================================
+   PROFILE PAGE
+   ================================================================== */
+function openMyProfile(){
+  document.getElementById('avatar-menu').classList.add('hidden');
+  openProfile(currentUserKey, true);
+}
+function openProfile(key, isOwn){
+  currentProfileKey = key;
+  const own = isOwn || key===currentUserKey;
+  const admin = viewRole==='admin';
+  profileTab = admin ? 'private' : 'private';
+  document.querySelectorAll('.navtabs button').forEach(b=> b.classList.remove('active'));
+  ['employees','attendance','timeoff'].forEach(p=> document.getElementById('page-'+p).classList.add('hidden'));
+  document.getElementById('page-profile').classList.remove('hidden');
+  renderProfile(own, admin);
+}
+
+function renderProfile(own, admin){
+  const emp = EMPLOYEES.find(e=>e.key===currentProfileKey);
+  document.getElementById('profile-heading').textContent = own ? 'My profile' : emp.name;
+  document.getElementById('profile-sub').textContent = admin
+    ? (own ? 'Your record, as the HR Admin sees it.' : `Viewing ${emp.name}'s record — editable by HR Admin.`)
+    : 'Your record. Salary details are managed by HR.';
+
+  document.getElementById('pf-avatar').style.background = colorFor(emp.key);
+  document.getElementById('pf-avatar').textContent = initials(emp.name);
+  document.getElementById('pf-name').textContent = emp.name;
+  document.getElementById('pf-desig').textContent = emp.designation;
+  document.getElementById('pf-id').textContent = emp.id;
+  document.getElementById('pf-kv').innerHTML = `
+    <div><span>Department</span><b>${emp.department}</b></div>
+    <div><span>Joined</span><b>${emp.doj}</b></div>
+    <div><span>Status</span><b style="text-transform:capitalize">${emp.status}</b></div>
+  `;
+
+  const tabsEl = document.getElementById('profile-tabs');
+  let tabs;
+  if(admin){
+    tabs = [['request','Request'], ['private','Private info'], ['salary','Salary info']];
+  } else {
+    tabs = [['resume','Resume'], ['private','Private info'], ['security','Security']];
+  }
+  tabsEl.innerHTML = tabs.map(([id,label])=>
+    `<button class="${profileTab===id?'active':''}" onclick="setProfileTab('${id}')">${label}</button>`
+  ).join('');
+  renderProfileBody(emp, admin);
+}
+function setProfileTab(id){
+  profileTab = id;
+  const emp = EMPLOYEES.find(e=>e.key===currentProfileKey);
+  document.querySelectorAll('#profile-tabs button').forEach((b,i)=>{});
+  renderProfile(currentUserKey===currentProfileKey, viewRole==='admin');
+}
+function renderProfileBody(emp, admin){
+  const body = document.getElementById('profile-body');
+  if(profileTab==='private'){
+    body.innerHTML = `
+      <div class="grid2">
+        <div class="field-view"><label>Full name</label><input value="${emp.name}" ${admin?'':'disabled'}></div>
+        <div class="field-view"><label>Designation</label><input value="${emp.designation}" ${admin?'':'disabled'}></div>
+        <div class="field-view"><label>Email</label><input value="${emp.email}" ${admin?'':'disabled'}></div>
+        <div class="field-view"><label>Phone</label><input value="${emp.phone}" ${admin?'':'disabled'}></div>
+        <div class="field-view"><label>Department</label><input value="${emp.department}" ${admin?'':'disabled'}></div>
+        <div class="field-view"><label>Date of joining</label><input value="${emp.doj}" disabled></div>
+      </div>
+      <div class="field-view"><label>About</label><textarea rows="3" ${admin?'':'disabled'}>${emp.about}</textarea></div>
+      <div class="grid2">
+        <div class="field-view"><label>Skills</label><input value="${emp.skills.join(', ')}" ${admin?'':'disabled'}></div>
+        <div class="field-view"><label>Interests & hobbies</label><input value="${emp.interests.join(', ')}" ${admin?'':'disabled'}></div>
+      </div>
+      ${admin? `<button class="btn-primary" onclick="saveProfile()">Save changes</button>` : ''}
+    `;
+  } else if(profileTab==='salary'){
+    const s = emp.salary;
+    const basic = Math.round(s.monthWage * s.basicPct/100);
+    const hra = Math.round(basic * s.hraPctOfBasic/100);
+    const special = Math.round(basic * s.specialPctOfBasic/100);
+    const gross = basic+hra+special+s.transportFixed+s.foodFixed;
+    const pf = Math.round(basic * s.pfPct/100);
+    const net = gross - pf - s.taxFixed;
+    body.innerHTML = `
+      <div class="grid2">
+        <div class="field-view"><label>Month wage</label><input value="₹${s.monthWage.toLocaleString('en-IN')}" disabled></div>
+        <div class="field-view"><label>Yearly wage</label><input value="₹${s.yearlyWage.toLocaleString('en-IN')}" disabled></div>
+      </div>
+      <table class="salary-table">
+        <thead><tr><th>Component</th><th>Basis</th><th>Monthly</th></tr></thead>
+        <tbody>
+          <tr><td>Basic salary</td><td>${s.basicPct}% of wage</td><td class="mono">₹${basic.toLocaleString('en-IN')}</td></tr>
+          <tr><td>House rent allowance</td><td>${s.hraPctOfBasic}% of basic</td><td class="mono">₹${hra.toLocaleString('en-IN')}</td></tr>
+          <tr><td>Special allowance</td><td>${s.specialPctOfBasic}% of basic</td><td class="mono">₹${special.toLocaleString('en-IN')}</td></tr>
+          <tr><td>Transport allowance</td><td>Fixed</td><td class="mono">₹${s.transportFixed.toLocaleString('en-IN')}</td></tr>
+          <tr><td>Food allowance</td><td>Fixed</td><td class="mono">₹${s.foodFixed.toLocaleString('en-IN')}</td></tr>
+          <tr><td class="salary-total">Gross monthly</td><td></td><td class="mono salary-total">₹${gross.toLocaleString('en-IN')}</td></tr>
+          <tr><td>Provident fund</td><td>${s.pfPct}% of basic</td><td class="mono">− ₹${pf.toLocaleString('en-IN')}</td></tr>
+          <tr><td>Professional tax</td><td>Fixed</td><td class="mono">− ₹${s.taxFixed.toLocaleString('en-IN')}</td></tr>
+          <tr><td class="salary-total">Net monthly pay</td><td></td><td class="mono salary-total">₹${net.toLocaleString('en-IN')}</td></tr>
+        </tbody>
+      </table>
+      <div class="example-box">
+        Components update automatically when wage changes. Example: if wage = ₹${s.monthWage.toLocaleString('en-IN')} and basic = ${s.basicPct}% of wage, basic = ₹${basic.toLocaleString('en-IN')}. If HRA = ${s.hraPctOfBasic}% of basic, HRA = ₹${hra.toLocaleString('en-IN')}.
+      </div>
+    `;
+  } else if(profileTab==='request'){
+    const rows = TIMEOFF.filter(r=>r.empKey===emp.key);
+    body.innerHTML = `
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;">Time off history for ${emp.name}.</p>
+      <table><thead><tr><th>Type</th><th>Start</th><th>End</th><th>Days</th><th>Status</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td>${r.type}</td><td class="mono">${r.start}</td><td class="mono">${r.end}</td><td>${r.days}</td><td><span class="badge ${r.status}">${r.status}</span></td></tr>`).join('') || '<tr><td colspan="5" style="color:var(--ink-soft)">No requests on file.</td></tr>'}</tbody></table>
+    `;
+  } else if(profileTab==='resume'){
+    body.innerHTML = `
+      <div class="field-view"><label>About</label><textarea rows="3" disabled>${emp.about}</textarea></div>
+      <div class="field-view"><label>Skills</label><input value="${emp.skills.join(', ')}" disabled></div>
+      <div class="field-view"><label>Interests & hobbies</label><input value="${emp.interests.join(', ')}" disabled></div>
+    `;
+  } else if(profileTab==='security'){
+    body.innerHTML = `
+      <div class="field-view"><label>Login ID</label><input value="${emp.id}" disabled></div>
+      <div class="field-view"><label>Password</label><input type="password" value="••••••••••" disabled></div>
+      <button class="btn-ghost" onclick="showToast('Password change flow would go here.')">Change password</button>
+    `;
+  }
+}
+function saveProfile(){ showToast('Changes saved.'); }
+
+/* ==================================================================
+   TOAST
+   ================================================================== */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 3200);
+}
+
+/* init sample id text on auth screen */
+document.getElementById('id-sample-val').textContent = genId(COMPANY,'Priya Nair',2021,1);
+</script>
+</body>
+</html>
